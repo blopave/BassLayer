@@ -12,6 +12,7 @@
 // Deja screenshots en .pw-shots/smoke-*.png para mirarlos a ojo.
 
 import { computeTours } from "../lib/tours.js";
+import { festivalSlug } from "../lib/slug.js";
 import { getEventDate } from "../src/i18n/strings.js";
 import { cleanArtists } from "../src/utils/artists.js";
 import { chromium } from "playwright";
@@ -19,10 +20,16 @@ import { mkdirSync } from "node:fs";
 import sharp from "sharp";
 import { lowContrast, homeCollisions, posterOverflow, floatingOverlaps, brokenLabels } from "./lib/ui-checks.mjs";
 
-const BASE = process.argv.find((a) => a.startsWith("http")) || "http://localhost:3000";
+// La dirección: argumento, o SMOKE_BASE (p. ej. cuando el :3000 lo ocupa otro proyecto), o :3000.
+const BASE = process.argv.find((a) => a.startsWith("http")) || process.env.SMOKE_BASE || "http://localhost:3000";
 // /api/events una sola vez por corrida (lo usan el conteo de la home y De gira).
 let eventsCache;
 const eventsData = async () => (eventsCache ??= await fetch(BASE + "/api/events").then((r) => r.json()).catch(() => []));
+// Un festival que el server todavía sirve (el primero que viene). Antes se usaba
+// uno fijo (Creamfields 2026) y la prueba se rompió cuando pasó su fecha.
+let festivalCache;
+const festivalVivo = async () => (festivalCache ??= await fetch(BASE + "/api/festivals").then((r) => r.json()).then((d) => (Array.isArray(d) ? d : d.festivals || [])[0]).catch(() => null));
+const linkFestival = async () => { const f = await festivalVivo(); return f ? `/festivales/${festivalSlug(f)}` : "/festivales"; };
 const SHOTS = ".pw-shots";
 mkdirSync(SHOTS, { recursive: true });
 
@@ -1215,7 +1222,7 @@ async function runApp() {
         if (!(await dlg())) F("links directos", `el link a una nota de Bass (${linkNota}) no abre la nota`);
       } else F("links directos", "abrir una nota de Bass no cambia la dirección");
     }
-    await pg.goto(BASE + "/festivales/creamfields-bsas-2026", { waitUntil: "domcontentloaded" });
+    await pg.goto(BASE + (await linkFestival()), { waitUntil: "domcontentloaded" });
     await pg.locator("[role=dialog]").first().waitFor({ timeout: 15_000 }).catch(() => {});
     await pg.keyboard.press("Escape");
     // La portada de Bass cuenta la agenda: "N hoy · M por venir" con M > 0.
@@ -1265,7 +1272,7 @@ async function runApp() {
     // En mobile, noticia y festival abren como hoja desde abajo (como el evento).
     [c, pg] = await ctx({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     await pg.addInitScript("localStorage.setItem('bl-onboarded','1');localStorage.setItem('bl-app-no','1');");
-    await pg.goto(BASE + "/festivales/creamfields-bsas-2026", { waitUntil: "domcontentloaded" });
+    await pg.goto(BASE + (await linkFestival()), { waitUntil: "domcontentloaded" });
     await pg.locator(".bl-modal").first().waitFor({ timeout: 20_000 }).catch(() => {});
     const hoja = await pg.evaluate(() => { const m = document.querySelector(".bl-modal"); if (!m) return null; const r = m.getBoundingClientRect(); return { abajo: Math.abs(innerHeight - r.bottom) < 2, ancho: Math.round(r.width) === innerWidth }; });
     if (!hoja || !hoja.abajo || !hoja.ancho) F("modales", `en mobile el modal de festival no es una hoja desde abajo (${JSON.stringify(hoja)})`);

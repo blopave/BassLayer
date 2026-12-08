@@ -3,8 +3,12 @@
 # en navegador mobile/desktop). Necesita `npm run dev` corriendo.
 # Saltearlo a conciencia: SKIP_CHECK=1 git push
 [ -n "$SKIP_CHECK" ] && { echo "pre-push: chequeo salteado (SKIP_CHECK)"; exit 0; }
-if ! curl -s -o /dev/null --max-time 3 http://localhost:3000/ || ! curl -s -o /dev/null --max-time 3 http://localhost:3001/api/health; then
-  echo "pre-push: levantá 'npm run dev' (necesito :3000 y :3001 para el chequeo)."
+# Si el :3000 lo ocupa otro proyecto, levantar Vite en otro puerto y avisar:
+#   SMOKE_BASE=http://localhost:3002 git push
+WEB="${SMOKE_BASE:-http://localhost:3000}"
+if ! curl -s --max-time 3 "$WEB/" | grep -q "BassLayer" || ! curl -s -o /dev/null --max-time 3 http://localhost:3001/api/health; then
+  echo "pre-push: levantá 'npm run dev' (necesito BassLayer en $WEB y la API en :3001 para el chequeo)."
   exit 1
 fi
+export SMOKE_BASE="$WEB"
 npm run check --silent || { echo "pre-push: el chequeo falló — push frenado."; exit 1; }
