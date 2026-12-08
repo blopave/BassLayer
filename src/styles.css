@@ -4203,6 +4203,11 @@ span.bl-em-cartel-more { color:var(--bl-text-sec); cursor:default; }
 .bl-lnota-t { font:600 var(--fs-18)/1.3 var(--font-layer); letter-spacing:var(--tr-n015); color:var(--bl-text); text-wrap:pretty; transition:color var(--duration-fast); }
 .bl-lnota:hover .bl-lnota-t { color:var(--bl-accent-layer); }
 .bl-lnota-tag { margin-top:8px; font:500 var(--fs-11) var(--font-mono); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-ter); }
+/* Póster de respaldo en la miniatura de 88 px (dic 2026): un tema largo
+   ("REGULACIÓN") se achicaba a 10,9 px; el piso es 11. */
+.bl-lnota .bl-poster .bl-poster-word { font-size:max(var(--fs-11), min(1.6em, calc(100cqi / (var(--len, 6) * 0.66)))); }
+.bl-lnota .bl-poster[data-size="m"] .bl-poster-word { font-size:max(var(--fs-11), min(1.25em, calc(100cqi / (var(--len, 6) * 0.66)))); }
+.bl-lnota .bl-poster[data-size="s"] .bl-poster-word { font-size:max(var(--fs-11), min(0.95em, calc(100cqi / (var(--len, 6) * 0.64)))); }
 .bl-lnota .bl-thumb { width:132px; height:auto; aspect-ratio:4/3; flex:none; border-radius:var(--r-8); box-shadow:none; }
 .bl-lnota:hover .bl-thumb-img { transform:scale(1.04); }
 .bl-poster[data-family="layer"] { --poster-tint:#6CB8C8; --poster-ink:#A6D6E0; }
