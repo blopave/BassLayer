@@ -1,9 +1,16 @@
+import { ESTILO_LABEL } from "../../lib/estilos.js";
 // Stamp editorial de un evento: subgénero real para electrónica (Techno,
 // House…), etiqueta de familia traducida para el resto. "Electronic" a secas
 // no aporta — se omite. Compartido entre feed y modal.
-export function eventStamp(ev, t) {
+export function eventStamp(ev, t, estilo) {
+  // Los estilos de la fiesta (lib/estilos.js), con el mismo nombre que en el
+  // selector de la Agenda. Hasta dos, y el elegido primero: con "Techno"
+  // elegido, una fiesta de house y techno no puede decir solo "House".
+  const estilos = [...(ev.styles || [])].sort((a, b) => (b === estilo) - (a === estilo)).slice(0, ev.family === "club" ? 2 : 1).map((k) => ESTILO_LABEL[k]);
+  if (ev.family === "club" && estilos.length) return estilos.join(" · ");
   if (ev.family === "club") return ev.genre && ev.genre !== "Electronic" ? ev.genre : null;
-  return ev.family ? t(`family.${ev.family}`) : null;
+  const familia = ev.family ? t(`family.${ev.family}`) : null;
+  return familia && estilos.length ? `${familia} · ${estilos[0]}` : familia;
 }
 
 export const STRINGS = {
@@ -191,6 +198,7 @@ export const STRINGS = {
     "filter.apply": "Ver {n} eventos",
     "filter.clear": "Limpiar",
     "feed.eventsWord": "eventos",
+    "feed.dayCount": "{n} fiestas",
     "feed.newsWord": "notas",
     "feed.festivalsWord": "festivales",
     "finde.title": "El finde en tu calendario",
@@ -320,6 +328,8 @@ export const STRINGS = {
     "ticker.aria": "Precios de criptomonedas",
     "lineup.aria": "Line-ups de esta semana",
     "agenda.daysAria": "Saltar a un día",
+    "agenda.tramo.semana": "Esta semana", "agenda.tramo.finde": "Este finde",
+    "agenda.tramo.proxima": "La semana que viene", "agenda.tramo.despues": "Más adelante",
     "agenda.prevWeek": "Semana anterior", "agenda.nextWeek": "Semana siguiente",
     "lineup.live": "Esta semana",   // antes "En vivo": se leía "está pasando ahora" y muestra lo que viene (oct 2026)
     "feed.festivalsLoadError": "No pude cargar los festivales. Tocá para reintentar.",
@@ -602,6 +612,7 @@ export const STRINGS = {
     "filter.apply": "See {n} events",
     "filter.clear": "Clear",
     "feed.eventsWord": "events",
+    "feed.dayCount": "{n} parties",
     "feed.newsWord": "stories",
     "feed.festivalsWord": "festivals",
     "finde.title": "The weekend in your calendar",
@@ -731,6 +742,8 @@ export const STRINGS = {
     "ticker.aria": "Cryptocurrency prices",
     "lineup.aria": "This week's line-ups",
     "agenda.daysAria": "Jump to a day",
+    "agenda.tramo.semana": "This week", "agenda.tramo.finde": "This weekend",
+    "agenda.tramo.proxima": "Next week", "agenda.tramo.despues": "Later on",
     "agenda.prevWeek": "Previous week", "agenda.nextWeek": "Next week",
     "lineup.live": "This week",
     "feed.festivalsLoadError": "Couldn't load festivals. Tap to retry.",

@@ -587,7 +587,7 @@ const RA_AREAS = [
 // RA dropped sortOrder/sortField args and moved flyer URLs from `flyerFront` (now always null)
 // to `images[]` with `type: "FLYERFRONT"`. Filter syntax also changed: `areas:{eq:N}` returns 0,
 // must use `areas:{any:[N]}`.
-const RA_QUERY = `query GET_DEFAULT_EVENTS_LISTING($filters:FilterInputDtoInput,$pageSize:Int,$page:Int){eventListings(filters:$filters,pageSize:$pageSize,page:$page){data{event{id title date startTime endTime contentUrl images{filename type} venue{name area{name}}artists{name}}}totalResults}}`;
+const RA_QUERY = `query GET_DEFAULT_EVENTS_LISTING($filters:FilterInputDtoInput,$pageSize:Int,$page:Int){eventListings(filters:$filters,pageSize:$pageSize,page:$page){data{event{id title date startTime endTime contentUrl images{filename type} venue{name area{name}}artists{name} genres{name}}}totalResults}}`;
 
 function pickRAFlyer(images) {
   if (!Array.isArray(images) || images.length === 0) return null;
@@ -632,6 +632,8 @@ function formatRAEvent(ev, areaMeta = { region: "AR" }) {
     artists,
     time: extractRATime(ev.startTime),
     genre,
+    // Los géneros que RA le pone a la fiesta: de acá salen los estilos (lib/estilos.js).
+    genres: (ev.genres || []).map(g => g?.name).filter(Boolean),
     url: ev.contentUrl ? `https://ra.co${ev.contentUrl}` : "",
     image: pickRAFlyer(ev.images) || ev.flyerFront || null,
     source: "ra",

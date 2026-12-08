@@ -1,5 +1,5 @@
 import { tickerItemA11y } from "../utils/constants";
-import { memo, useMemo, useState, useEffect } from "react";
+import { memo, useMemo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useLocale } from "../hooks/useLocale";
 import { DAYS_LONG, getEventDate } from "../i18n/strings";
 import { cleanVenue } from "../utils/format";
@@ -33,6 +33,12 @@ function dayBadge(d, now, t, dayNames) {
   return { text: dayNames[evDay.getDay()].slice(0, 3).toUpperCase(), live: false };
 }
 
+// Velocidad de lectura (dic 2026, Pablo: "más lenta para una mejor
+// legibilidad"). Antes la vuelta duraba 80 s fijos y la velocidad dependía de
+// cuánto texto entraba: 69 px/s en mobile, 89 en desktop. Ahora es la misma
+// en las dos y se lee un nombre entero antes de que se vaya.
+const PX_POR_SEGUNDO = 34;
+
 function Equalizer() {
   // 4 barras con fase distinta — energía viva incluso cuando el scroll pausa.
   return (
@@ -45,6 +51,7 @@ function Equalizer() {
 export const LineupTicker = memo(function LineupTicker({ events, onSelect, region = "AR", loading }) {
   const { t, locale } = useLocale();
   const dayNames = DAYS_LONG[locale] || DAYS_LONG.es;
+  const trackRef = useRef(null);
 
   // Countdown vivo: re-render cada minuto para refrescar los badges "en Xh/Xm".
   const [, setTick] = useState(0);
@@ -74,6 +81,17 @@ export const LineupTicker = memo(function LineupTicker({ events, onSelect, regio
       .slice(0, 18)
       .map((x) => ({ ev: x.ev, label: x.artists.slice(0, 2).join(", "), venue: cleanVenue(x.ev.venue), date: x.date }));
   }, [events, region]);
+
+  // La vuelta dura lo que tarda en pasar media pista (la otra mitad es la copia).
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return undefined;
+    const medir = () => { el.style.animationDuration = `${Math.max(20, el.scrollWidth / 2 / PX_POR_SEGUNDO)}s`; };
+    medir();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [items, locale]);
 
   // Mientras cargan los eventos reservamos la barra con un item invisible: la
   // altura sale de las mismas reglas que la barra real (si aparece después,
@@ -115,7 +133,7 @@ export const LineupTicker = memo(function LineupTicker({ events, onSelect, regio
         <span className="bl-lineup-sign-label">{t("lineup.live")}</span>
       </div>
       <div className="bl-lineup-viewport">
-        <div className="bl-lineup-track">
+        <div className="bl-lineup-track" ref={trackRef}>
           {items.map((it) => renderItem(it, "a"))}
           {items.map((it) => renderItem(it, "b"))}
         </div>

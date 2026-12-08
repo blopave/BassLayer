@@ -31,6 +31,7 @@ import { montarLayer } from "./server/layer.js";
 import { montarFeeds } from "./server/feeds.js";
 import { cleanLineup, NOT_A_SHOW_TITLE, notPast, esDeLaEscena, FUENTES_CON_EVIDENCIA } from "./lib/content-rules.js";
 import { detectCity, isAmbaCity, namesOtherCity } from "./lib/places.js";
+import { estilosDe } from "./lib/estilos.js";
 import { slugify, eventSlug, newsSlug, festivalSlug, GENRE_LIST, genreSlug, genreFromSlug } from "./lib/slug.js";
 import { findePicks, eventEpoch } from "./lib/finde.js";
 import { ciclosVigentes } from "./lib/ciclos.js";
@@ -319,6 +320,8 @@ function loadSnapshots() {
       // QuéHacemos se reclasifica con las reglas actuales (la familia guardada
       // puede ser de antes de un arreglo).
       if (key === "events" && Array.isArray(raw)) for (const ev of raw) if (ev.source === "quehacemos") { ev.genre = ""; ev.family = classifyFamily(ev); ev.genre = FAMILY_GENRE_LABEL[ev.family] || "En vivo"; }
+      // Un snapshot de antes de los estilos (dic 2026) los saca del género que tenga.
+      if (key === "events" && Array.isArray(raw)) for (const ev of raw) if (!ev.styles) ev.styles = estilosDeEvento(ev);
       const data = key === "events" && Array.isArray(raw) ? sceneOnly(raw).filter((ev) => new RegExp(`^(${BA_MONTHS})$`, "i").test(ev.month || "")) : raw;
       const hayDatos = Array.isArray(data) ? data.length > 0 : !!data && typeof data === "object";
       if (hayDatos) {
@@ -591,6 +594,13 @@ const FAMILY_GENRE_LABEL = { club:"Electronic", live:"En vivo", festival:"Festiv
 // event_type de QuéHacemos → familia (primer indicio, luego refina MusicBrainz)
 const QH_TYPE_FAMILY = { electronica:"club", fiesta:"club", festival:"festival", cuarteto:"raiz", recital:"live" };
 
+// Los estilos de una fiesta: los géneros que le puso RA; si no tiene (QuéHacemos,
+// Venti), el que se lee en el título y el line-up ("INTENSE TECHNO" → techno).
+function estilosDeEvento(ev) {
+  if (ev.genres?.length) return estilosDe(ev.genres);
+  return estilosDe([ev.genre, detectGenre(`${ev.name || ""} ${(ev.artists || []).join(" ")}`)]);
+}
+
 const ELECTRONIC_GENRES = new Set(["Melodic","Techno","Deep House","Tech House","House","Progressive","Minimal","DnB","Trance","Disco","Electronic"]);
 function familyFromGenreLabel(genre) {
   if (!genre) return null;
@@ -772,6 +782,8 @@ function deduplicateEvents(events) {
     if ((src.artists?.length || 0) > (target.artists?.length || 0)) {
       target.artists = src.artists;
     }
+    // Los géneros de RA valen aunque gane la carta de otra fuente.
+    if (!target.genres?.length && src.genres?.length) target.genres = src.genres;
   };
 
   // La ciudad entra en la key: dos venues homónimos en ciudades distintas
@@ -1074,6 +1086,8 @@ async function buildEvents() {
   for (const ev of events) {
     ev.family = classifyFamily(ev);
     if (ev.source === "quehacemos") ev.genre = FAMILY_GENRE_LABEL[ev.family] || "En vivo";
+    // Estilos para el selector de la Agenda: los géneros de RA; si no hay, lo que dice el título.
+    ev.styles = estilosDeEvento(ev);
     // MB solo aporta donde hay ambigüedad de artista (live/recital); club y
     // festival ya están resueltos por fuente/tipo. Se calienta en background.
     if (ev.family !== "club" && ev.family !== "festival") mbEnqueue(mbQueryName(ev));

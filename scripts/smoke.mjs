@@ -406,6 +406,41 @@ async function run(vp) {
         return bad;
       });
       if (badOrder) fail(vp.name, "agenda", `${badOrder} eventos fuera de orden horario dentro de su día`);
+      // Selector por estilos (dic 2026): un chip filtra la pared y cada carta
+      // que queda dice ese estilo; "Todos" vuelve a la agenda entera.
+      {
+        const chips = page.locator(".bl-estilos .bl-filter-chip");
+        const nChips = await chips.count();
+        if (nChips < 4) fail(vp.name, "estilos", `el selector tiene ${nChips} chips: los eventos no traen estilos`);
+        else {
+          const total = await page.locator(".bl-feed-head-n").textContent();
+          const chip = chips.nth(1), nombre = (await chip.textContent()).replace(/\d+$/, "").trim();
+          await chip.click(); await page.waitForTimeout(500);
+          const r = await page.evaluate((n) => {
+            const cartas = [...document.querySelectorAll(".bl-ev-wall > .bl-ev-item")];
+            return { n: cartas.length, sin: cartas.filter((c) => !(c.querySelector(".bl-ev-genre-badge")?.textContent || "").includes(n)).length, head: document.querySelector(".bl-feed-head-n")?.textContent };
+          }, nombre);
+          if (!r.n) fail(vp.name, "estilos", `"${nombre}" deja la agenda vacía`);
+          if (r.sin) fail(vp.name, "estilos", `con "${nombre}" elegido, ${r.sin} cartas no dicen ese estilo`);
+          if (String(r.n) !== r.head) fail(vp.name, "estilos", `con "${nombre}" el número (${r.head}) no es lo que se ve (${r.n})`);
+          await chips.first().click(); await page.waitForTimeout(500);
+          if ((await page.locator(".bl-feed-head-n").textContent()) !== total) fail(vp.name, "estilos", "\"Todos\" no vuelve a la agenda entera");
+        }
+      }
+      // Tramos (dic 2026): la lista va día por día con su título de tramo
+      // (Esta semana, Este finde…) y De gira / El finde no la cortan: van al final.
+      {
+        const tr = await page.evaluate(() => {
+          const kids = [...document.querySelectorAll(".bl-ev-wall > *")];
+          const iTramo = kids.findIndex((k) => k.classList.contains("bl-tramo"));
+          const iDia = kids.findIndex((k) => k.classList.contains("bl-day-header"));
+          const iUltimoDia = kids.map((k) => k.classList.contains("bl-day-header")).lastIndexOf(true);
+          const iMedio = kids.findIndex((k) => k.classList.contains("bl-agenda-intermedio"));
+          return { iTramo, iDia, corta: iMedio >= 0 && iMedio < iUltimoDia, finde: !!document.querySelector(".bl-tramo.is-finde") };
+        });
+        if (tr.iTramo < 0 || tr.iTramo > tr.iDia) fail(vp.name, "tramos", "la lista no abre con el título de su tramo");
+        if (tr.corta) fail(vp.name, "tramos", "De gira / El finde cortan la lista entre días");
+      }
       // La flecha devuelve al track, a la vista.
       await page.locator(".bl-bass-back").click();
       await page.waitForTimeout(500);

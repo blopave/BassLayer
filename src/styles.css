@@ -1061,7 +1061,7 @@
 /* Fundido en los bordes (oct 2026): las etiquetas se cortaban en seco ("MAÑAN"). */
 .bl-lineup-viewport { flex:1; overflow:hidden; -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); mask-image:linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
 .bl-lineup-track { display:inline-flex; animation:bl-scroll 80s linear infinite; }
-.bl-lineup-track:hover, .bl-lineup-track:focus-within { animation-play-state:paused; }
+.bl-lineup-track:hover, .bl-lineup-track:focus-within, .bl-lineup-track:active { animation-play-state:paused; }  /* :active = en el celular, con el dedo encima */
 /* Placeholder de marquee: el item real, invisible, reserva la altura por estructura. */
 .bl-skel-invisible { visibility:hidden; }
 .bl-lineup-item { display:inline-flex; align-items:center; gap:12px; padding:16px 28px; border-right:1px solid var(--bl-border); flex-shrink:0; cursor:pointer; transition:background var(--duration-fast); }
@@ -1224,7 +1224,7 @@
 }
 /* Flyer entero (fit="contain") sobre su copia desenfocada: la banda 21:9
    cortaba títulos, line-ups y caras. Mismo recurso que la ficha del evento. */
-.bl-thumb-contain { position:relative; overflow:hidden; }
+.bl-thumb-contain { position:relative; overflow:hidden; isolation:isolate; }  /* capa propia: la imagen (z-index 1) no tapa el botón que abre la carta */
 .bl-thumb-contain .bl-thumb-blur { position:absolute; inset:-20px; background-size:cover; background-position:center; filter:blur(22px) brightness(.55) saturate(1.1); }
 /* La imagen entera, centrada sobre su copia desenfocada (oct 2026: quedaba pegada arriba con un bloque liso abajo). */
 .bl-thumb-contain .bl-thumb-img { position:absolute; inset:0; z-index:1; width:100%; height:100%; object-fit:contain; object-position:center; }
@@ -4309,3 +4309,50 @@ span.bl-em-cartel-more { color:var(--bl-text-sec); cursor:default; }
 .bl-filter-dot { display:inline-block; width:7px; height:7px; margin-right:8px; border-radius:50%; background:var(--c); vertical-align:1px; }
 .bl-filters.layer-filters .bl-filter-chip:not(.active) .bl-filter-dot { opacity:.8; }
 .blh { padding-top:16px; }
+
+/* ══ Agenda más clara (dic 2026, Pablo: "me gusta como está pero podría estar
+   más clara"). El día se lee primero: nombre más grande y cuántas fiestas
+   tiene, a la derecha del filete. ══ */
+.bl-root[data-section="bass"] .bl-ev-wall .bl-day-label { font-size:var(--fs-14); }
+.bl-root[data-section="bass"] .bl-ev-wall .bl-day-date { font-size:var(--fs-12); color:var(--bl-text-sec); }
+.bl-day-n {
+  font-family:var(--font-bass-mono), monospace; font-size:var(--fs-11); letter-spacing:var(--tr-1);
+  text-transform:uppercase; color:var(--bl-text-ter); white-space:nowrap; flex-shrink:0;
+}
+
+/* ══ Imagen completa (dic 2026, Pablo: "que las fotos e ilustraciones se
+   adapten en tamaño para que se muestren completas"). Las cartas grandes van
+   con fit="contain": el flyer entero sobre su copia desenfocada. El zoom del
+   hover ya no agranda el flyer (le volvía a cortar los bordes): respira el fondo. */
+.bl-ev-item:hover .bl-thumb-contain .bl-thumb-img, .bl-bass-news-item:hover .bl-thumb-contain .bl-thumb-img { transform:none; }
+.bl-thumb-contain .bl-thumb-blur { transition:transform .35s var(--ease-out-expo); }
+.bl-ev-item:hover .bl-thumb-contain .bl-thumb-blur { transform:scale(1.08); }
+/* En mobile la carta que va sola a lo ancho toma la forma de su imagen (sin bandas). */
+@media (max-width:768px) {
+  .bl-root .bl-ev-wall .bl-ev-lead .bl-thumb[data-ratio] { aspect-ratio:var(--ratio); }
+}
+
+/* ══ Tramos de la Agenda (dic 2026, Pablo: "día por día o una sección del fin
+   de semana"). Un título cuando empieza cada tramo — Esta semana, Este finde,
+   La semana que viene, Más adelante — con sus fechas y cuántas fiestas hay.
+   El finde se destaca: es lo que más se busca. ══ */
+.bl-tramo {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px;
+  margin-top:24px; padding:16px 0 0; border-top:1px solid var(--bl-border);
+}
+.bl-ev-wall > .bl-tramo:first-child { margin-top:0; }
+.bl-tramo-t { font:700 var(--fs-22) var(--font-sans); letter-spacing:var(--tr-n015); color:var(--bl-text); }
+.bl-tramo-r { font:500 var(--fs-12) var(--font-mono); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-sec); }
+.bl-tramo-n { margin-left:auto; font:500 var(--fs-11) var(--font-mono); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-ter); }
+.bl-tramo.is-finde { border-top:2px solid var(--bl-accent-bass); }
+.bl-tramo.is-finde .bl-tramo-t { color:var(--bl-accent-bass); }
+.bl-tramo.is-finde .bl-tramo-n { color:var(--bl-accent-bass); }
+.bl-tramo + .bl-day-header, .bl-tramo + .bl-month-divider { padding-top:12px; }
+@media (max-width:768px) {
+  .bl-tramo-t { font-size:var(--fs-18); }
+}
+/* La línea de días: los findes (vie–dom) con una banda, como un grupo. */
+.bl-rail-seg-days { align-items:stretch; }  /* todos los días del mismo alto: la banda del finde sale pareja */
+.bl-day-rail-day.is-finde { background:color-mix(in srgb, var(--bl-accent-bass) 9%, transparent); border-radius:0; }
+.bl-day-rail-day.is-finde-a { border-radius:var(--r-8) 0 0 var(--r-8); }
+.bl-day-rail-day.is-finde-z { border-radius:0 var(--r-8) var(--r-8) 0; }

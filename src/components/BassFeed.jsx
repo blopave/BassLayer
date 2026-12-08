@@ -20,6 +20,7 @@ import { eventSlug } from "../utils/slug";
 import { seccionDeRuta, rutaDeSeccion, esRutaDeBass, navegar } from "../utils/rutas";
 import { noOrphanSep, haceCuanto } from "../utils/format";
 import { notasPorDia } from "../utils/notas";
+import { ESTILOS, ESTILO_LABEL } from "../../lib/estilos.js";
 
 // Señalador de guardado — vive en cada card y en el modal. Para el feed con
 // muchas filas conviene un componente chico: solo re-renderiza él al togglear.
@@ -48,10 +49,8 @@ export function SaveButton({ slug, className = "" }) {
 // Taxonomía de familias (multi-género) — reemplaza el filtro solo-electrónico.
 // La familia la asigna el backend (classifyFamily). Los items son KEYS estables
 // (para estado/URL); el label visible sale de i18n (family.*), EN/ES.
-const FAMILY_FILTER_ITEMS = ["All", "club", "festival"];   // solo escena electrónica (oct 2026)
-// Agenda con el contenido primero (auditoría B4, oct 2026): De gira y El finde ya no van
-// antes de la lista sino adentro, después del primer día — el primer evento entra en la
-// primera pantalla. Si hay un solo día, al final. Antes de un cambio de mes, antes del divisor.
+// Una sola fila de chips (dic 2026, Pablo: "sumar un selector por estilos"):
+// Todos · los estilos · Festivales. "Club" se fue: era casi todo (110 de 115).
 // Ciclos fijos en la lista agrupada, en orden de fecha: el día que ya tiene
 // encabezado los suma después de sus eventos; el que no, lo crea (antes del
 // divisor de mes si corresponde).
@@ -79,12 +78,37 @@ function mezclarCiclos(groups, extras, header) {
   return out;
 }
 
-function intercalar(grouped, bloque, nodos) {
-  let vistos = 0;
-  let i = grouped.findIndex((it) => it.type === "header" && ++vistos === 2);
-  if (i > 0 && grouped[i - 1].type === "month") i--;
-  const out = [...nodos];
-  out.splice(i < 0 ? out.length : i, 0, bloque);
+// Tramos de la Agenda (dic 2026, Pablo: "mostrar día por día o una sección
+// del fin de semana, hay partes que confunden"): la lista va de corrido, día
+// por día, con un título cuando empieza cada tramo — Esta semana, Este finde,
+// La semana que viene, Más adelante. De gira y El finde en tu calendario ya
+// no la cortan después del primer día: van al final.
+function tramoDe(key, b) {
+  const [y, m, d] = key.split("-").map(Number), dia = new Date(y, m, d);
+  if (dia < b.friday) return "semana";
+  if (dia < b.monday) return "finde";
+  const lunes2 = new Date(b.monday); lunes2.setDate(lunes2.getDate() + 7);
+  return dia < lunes2 ? "proxima" : "despues";
+}
+function conTramos(grouped, porDia) {
+  const b = weekendBounds(), out = [];
+  let actual = null;
+  for (let i = 0; i < grouped.length; i++) {
+    const it = grouped[i];
+    if (it.type === "header") {
+      const tramo = tramoDe(it.key, b);
+      if (tramo !== actual) {
+        actual = tramo;
+        // El título va antes del divisor de mes si el mes cambia justo acá.
+        const at = out.length && out[out.length - 1].type === "month" ? out.length - 1 : out.length;
+        const dias = [];
+        for (let j = i; j < grouped.length; j++) if (grouped[j].type === "header") { if (tramoDe(grouped[j].key, b) !== tramo) break; dias.push(grouped[j]); }
+        const n = dias.reduce((s, h) => s + (porDia.get(h.key) || 0), 0);
+        out.splice(at, 0, { type: "tramo", tramo, n, desde: dias[0], hasta: dias[dias.length - 1], key: `t-${tramo}` });
+      }
+    }
+    out.push(it);
+  }
   return out;
 }
 
@@ -141,6 +165,8 @@ function DayRail({ months, active, onPick, t }) {
     const b = setTimeout(() => el.scrollTo({ left: 0, behavior: "smooth" }), 1700);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, []);
+  // Los findes (vie–dom) llevan una banda: se leen como grupo, como en la lista.
+  const finde = (d) => (d.dow === 5 ? " is-finde is-finde-a" : d.dow === 0 ? " is-finde is-finde-z" : d.dow === 6 ? " is-finde" : "");
   // Flechas: una semana para cada lado.
   const step = (dir) => { const el = ref.current; if (el) el.scrollBy({ left: dir * 7 * 40, behavior: "smooth" }); };
   return (
@@ -155,14 +181,14 @@ function DayRail({ months, active, onPick, t }) {
           <div className="bl-rail-seg-days">
             {m.days.map((d) => (d.count
               ? (
-                <button key={d.key} type="button" data-rail={d.key} className={`bl-day-rail-day${active === d.key ? " is-on" : ""}`} onClick={() => pick(d.key)} aria-label={`${d.label} ${d.day}: ${d.count}`} aria-current={active === d.key ? "true" : undefined}>
+                <button key={d.key} type="button" data-rail={d.key} className={`bl-day-rail-day${active === d.key ? " is-on" : ""}${finde(d)}`} onClick={() => pick(d.key)} aria-label={`${d.label} ${d.day}: ${d.count}`} aria-current={active === d.key ? "true" : undefined}>
                   <span className="bl-day-rail-n">{d.count}</span>
                   <span className="bl-day-rail-bar" style={{ height: `${6 + 26 * (d.count / max)}px` }} aria-hidden="true" />
                   <span className="bl-day-rail-l">{d.short}</span>
                   <span className="bl-day-rail-d">{d.day}</span>
                 </button>
               ) : (
-                <span key={d.key} className="bl-day-rail-day is-empty" aria-hidden="true">
+                <span key={d.key} className={`bl-day-rail-day is-empty${finde(d)}`} aria-hidden="true">
                   <span className="bl-day-rail-bar" />
                   <span className="bl-day-rail-l">{d.short}</span>
                   <span className="bl-day-rail-d">{d.day}</span>
@@ -288,15 +314,13 @@ function isThisWeekend(eventDate, bounds = weekendBounds()) {
 export function BassFeed({ events, loading, error, onRetry, filter, onFilter, onSelect, search, onSearch, onOpenPicker, onSelectNews, onSelectFestival, presetWhen, presetSection, onSeccion }) {
   const { t, locale } = useLocale();
   const dayNames = DAYS_LONG[locale] || DAYS_LONG.es;
-  const familyLabels = useMemo(() => ({
-    club: t("family.club"), festival: t("family.festival"),
-  }), [t]);
   // Dónde: BassLayer es de Buenos Aires (Pablo, sept 2026). La agenda arranca
   // en el AMBA (CABA + GBA, campo `area` del server) y el resto del país queda
   // a un filtro. Lo del exterior no se lista: alimenta "De gira" (OnTour).
   const REGIONS = [{ label: t("region.ba"), code: "amba" }, { label: "Argentina", code: "AR" }];
   const IN_REGION = { amba: (e) => e.area === "amba", AR: (e) => (e.region || "AR") === "AR" };
   const [regionFilter, setRegionFilter] = useState("amba");
+  const [estilo, setEstilo] = useState("");
   const [cityFilter, setCityFilter] = useState("Todas");
   // "" | "hoy" | "finde" — filtro temporal; el deep link (/eventos/hoy,
   // /eventos/este-finde) lo presetea vía prop. Va por efecto y no por estado
@@ -402,8 +426,12 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
       );
     }
     const counts = { all: ctx.length };
-    for (const e of ctx) { const f = e.family || "other"; counts[f] = (counts[f] || 0) + 1; }
-    let list = filter === "All" ? ctx : ctx.filter((e) => (e.family || "") === filter);
+    for (const e of ctx) {
+      const f = e.family || "other"; counts[f] = (counts[f] || 0) + 1;
+      for (const s of e.styles || []) counts[s] = (counts[s] || 0) + 1;
+    }
+    let list = filter === "All" || filter === "club" ? ctx : ctx.filter((e) => (e.family || "") === filter);
+    if (estilo) list = list.filter((e) => e.styles?.includes(estilo));
     // Dentro de cada día, por hora como se vive una noche — la
     // madrugada (antes de las 7) va al final: 22:00 → 23:00 → 23:59 → 02:00.
     {
@@ -412,7 +440,7 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
       list = [...list].sort((a, b) => dayOf(a) - dayOf(b) || night(a) - night(b));
     }
     return { filtered: list, familyCounts: counts };
-  }, [regionEvents, cityFilter, hoyOnly, esteFinde, search, filter, savedOnly, saved]);
+  }, [regionEvents, cityFilter, hoyOnly, esteFinde, search, filter, estilo, savedOnly, saved]);
 
   // Ciclos fijos de la semana (oct 2026, Pablo eligió "en cada día"): cada uno
   // en su día de las próximas 3 semanas, como fila punteada ("todos los
@@ -441,9 +469,22 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
   // Para la portada: los de las 3 semanas y los de hoy (el primer día de la lista, si es hoy).
   const nCiclosPortada = when ? 0 : nCiclos;
   const ciclosHoy = filasCiclo[0] && filasCiclo[0].d.toDateString() === todayInBA().toDateString() ? filasCiclo[0].filas.length : 0;
-  const ciclosEnLista = filter !== "festival" ? filasCiclo : SIN_CICLOS;
+  // Los ciclos no tienen estilo: con uno elegido no se mezclan.
+  const ciclosEnLista = filter !== "festival" && !estilo ? filasCiclo : SIN_CICLOS;
   const nVisibles = filtered.length + (ciclosEnLista.length ? nCiclos : 0);
   const conteos = useMemo(() => (nCiclos ? { ...familyCounts, all: (familyCounts.all || 0) + nCiclos, club: (familyCounts.club || 0) + nCiclos } : familyCounts), [familyCounts, nCiclos]);
+  // Chips: solo los estilos que hoy tienen fiestas (más el elegido, para poder salir).
+  const chipItems = useMemo(() => [
+    "All",
+    ...ESTILOS.map((e) => e.key).filter((k) => conteos[k] || k === estilo),
+    ...(conteos.festival || filter === "festival" ? ["festival"] : []),
+  ], [conteos, estilo, filter]);
+  const chipLabels = useMemo(() => ({ ...ESTILO_LABEL, festival: t("section.festivals") }), [t]);
+  const chipActivo = filter === "festival" ? "festival" : estilo || "All";
+  const onChip = (k) => {
+    if (k === "festival") { setEstilo(""); onFilter("festival"); }
+    else { setEstilo(k === "All" ? "" : k); if (filter !== "All") onFilter("All"); }
+  };
   // Group events by day, with month dividers when month changes
   const grouped = useMemo(() => {
     const groups = [];
@@ -496,10 +537,12 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
       if (!out.length || out[out.length - 1].key !== mk) out.push({ key: mk, name: monthLongLocale(monthsAbbr[d.getMonth()], locale), days: [] });
       const label = labels.get(key) || shortNames[d.getDay()];
       const short = i === 0 ? t("day.today").slice(0, 3).toUpperCase() : i === 1 ? t("day.tomorrow").slice(0, 3).toUpperCase() : shortNames[d.getDay()].slice(0, 3).toUpperCase();
-      out[out.length - 1].days.push({ key, label, short, day: d.getDate(), count: counts.get(key) || 0 });
+      out[out.length - 1].days.push({ key, label, short, day: d.getDate(), count: counts.get(key) || 0, dow: d.getDay() });
     }
     return out;
   }, [grouped, locale, t]);
+  // Cuántas fiestas tiene cada día, para el encabezado (dic 2026: "más clara").
+  const porDia = useMemo(() => new Map(railMonths.flatMap((m) => m.days.map((d) => [d.key, d.count]))), [railMonths]);
   const [railActive, setRailActive] = useState(null);
   // Mientras dura un salto, el día elegido queda marcado (si no, el
   // observador marca los que pasan por el camino).
@@ -746,8 +789,8 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
 
       {/* Filtros en una sola fila en escritorio (auditoría B4): género · dónde · buscar. */}
       <div className={isMobile ? "bl-agenda-filtros-m" : "bl-agenda-filtros"}>
-      {/* Filtro PRIMARIO: género, con conteos por familia (transparencia) */}
-      <FilterBar items={FAMILY_FILTER_ITEMS} active={filter} onChange={onFilter} className="bass-filters" labels={familyLabels} counts={conteos} />
+      {/* Filtro PRIMARIO: estilo (y Festivales), con cuántas fiestas hay de cada uno. */}
+      <FilterBar items={chipItems} active={chipActivo} onChange={onChip} className="bass-filters bl-estilos" labels={chipLabels} counts={conteos} />
 
       {/* Barra unificada de contexto: Cuándo · Dónde · Buscar (una sola forma) */}
       {isMobile ? (
@@ -841,14 +884,17 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
         // con un ciclo en el día (Hoy, un martes sin fechas) la lista no está vacía
         : grouped.length === 0 ? <div className="bl-ev-list"><div className="bl-empty">{emptyMessage()}</div></div>
         : <div className="bl-ev-list bl-ev-wall" role="region" aria-label={t("section.events")} ref={listRef}>
-            {intercalar(grouped, (
-              <div className="bl-agenda-intermedio" key="intermedio">
-                {/* De gira: el mundo entra a la agenda porteña como ruta de los que pasan por acá. */}
-                {!search && !when && regionFilter === "amba" && <OnTour events={events} onSelect={onSelect} compact />}
-                {/* El finde en tu calendario: la vuelta semanal sin cuentas (oct 2026). */}
-                {when !== "hoy" && !savedOnly && <><Finde events={events} onSelect={onSelect} /><SemanaLinea /></>}
-              </div>
-            ), grouped.map((item, gIdx) => {
+            {(when === "hoy" ? grouped : conTramos(grouped, porDia)).map((item, gIdx) => {
+              if (item.type === "tramo") {
+                const rango = (h) => `${(dayNames[new Date(...h.key.split("-").map(Number)).getDay()] || "").slice(0, 3)} ${h.day}`;
+                return (
+                  <div className={`bl-tramo is-${item.tramo}`} key={item.key} data-tramo={item.tramo}>
+                    <span className="bl-tramo-t">{t(`agenda.tramo.${item.tramo}`)}</span>
+                    <span className="bl-tramo-r">{rango(item.desde)}{item.hasta !== item.desde ? ` – ${rango(item.hasta)}` : ""} {monthAbbrLocale(item.hasta.month, locale)}</span>
+                    <span className="bl-tramo-n">{t("feed.dayCount", { n: item.n })}</span>
+                  </div>
+                );
+              }
               if (item.type === "month") {
                 return (
                   <div className="bl-month-divider" key={`m-${item.label}-${gIdx}`} aria-hidden="true">
@@ -864,6 +910,7 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
                     <span className="bl-day-label">{item.label}</span>
                     <span className="bl-day-date">{item.day} {monthAbbrLocale(item.month, locale)}</span>
                     <span className="bl-day-line" aria-hidden="true" />
+                    {porDia.get(item.key) > 1 && <span className="bl-day-n">{t("feed.dayCount", { n: porDia.get(item.key) })}</span>}
                   </h2>
                 );
               }
@@ -871,7 +918,7 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
               const ev = item.data;
               const idx = itemIdx++;
               const isLead = item.lead;
-              const stamp = eventStamp(ev, t);
+              const stamp = eventStamp(ev, t, estilo);
               return (
                 <article
                   className={`bl-ev-item bl-reveal ${isLead ? "bl-ev-lead" : "bl-ev-row"}`}
@@ -890,13 +937,14 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
                       portada, no de miniatura. La fecha no se repite acá —
                       la dice el encabezado del día, una sola vez. */}
                   {/* El ancho justo para cada pantalla (oct 2026: en retina se veían pixelados a 320 px). */}
-                  <BlThumb image={ev.image} artistImage={ev.artistImage} artistImageName={ev.artistImageName} sizes={isLead ? "(max-width: 768px) 100vw, 240px" : "(max-width: 768px) 50vw, 240px"} poster={{ text: (ev.artists && ev.artists[0]) || ev.name, family: ev.family, seed: ev.name }} />
+                  <BlThumb fit="contain" image={ev.image} artistImage={ev.artistImage} artistImageName={ev.artistImageName} sizes={isLead ? "(max-width: 768px) 100vw, 240px" : "(max-width: 768px) 50vw, 240px"} poster={{ text: (ev.artists && ev.artists[0]) || ev.name, family: ev.family, seed: ev.name }} />
                   <div className="bl-ev-body">
                     <div className="bl-ev-name">{noOrphanSep(ev.name)}</div>
                     {isLead && ev.artists && ev.artists.length >= 2 && (
                       <div className="bl-ev-lineup">{ev.artists.slice(0, 4).join(" · ")}</div>
                     )}
-                    <div className="bl-ev-venue-line">{ev.venue}</div>
+                    {/* "TBA": el lugar todavía no está confirmado; mejor no decir nada. */}
+                    {!/^\s*tba\b/i.test(ev.venue || "") && <div className="bl-ev-venue-line">{ev.venue}</div>}
                     <div className="bl-ev-meta-row">
                       {/* En leads la hora vive acá siempre; en filas, solo en
                           mobile (libera la columna derecha para el título). */}
@@ -913,7 +961,13 @@ export function BassFeed({ events, loading, error, onRetry, filter, onFilter, on
                   <SaveButton slug={eventSlug(ev)} />
                 </article>
               );
-            }))}
+            })}
+            <div className="bl-agenda-intermedio" key="intermedio">
+              {/* De gira: el mundo entra a la agenda porteña como ruta de los que pasan por acá. */}
+              {!search && !when && regionFilter === "amba" && <OnTour events={events} onSelect={onSelect} compact />}
+              {/* El finde en tu calendario: la vuelta semanal sin cuentas (oct 2026). */}
+              {when !== "hoy" && !savedOnly && <><Finde events={events} onSelect={onSelect} /><SemanaLinea /></>}
+            </div>
             {filtered.length > 0 && (
               <EndOfSet />
             )}
@@ -1000,7 +1054,7 @@ function BassNewsItem({ item, idx, lead, onSelect, labels }) {
       style={{ cursor: "pointer", transitionDelay: `${Math.min(idx * 0.04, 0.3)}s` }}
     >
       {/* Sin foto: la onda de la nota y su tema (el medio ya va en la etiqueta y el titular, abajo). */}
-      <BlThumb image={item.image} width={240} sizes={lead ? "(max-width: 768px) 100vw, 240px" : "(max-width: 768px) 50vw, 240px"} poster={{ text: tema || item.source, seed: item.url || item.title, family: "news" }} />
+      <BlThumb fit="contain" image={item.image} width={240} sizes={lead ? "(max-width: 768px) 100vw, 240px" : "(max-width: 768px) 50vw, 240px"} poster={{ text: tema || item.source, seed: item.url || item.title, family: "news" }} />
       <div className="bl-ev-body">
         <div className="bl-ev-name bl-news-title" lang={tr.lang}>{tr.title}</div>
         <div className="bl-ev-venue-line">{[tema, haceCuanto(item.time, t)].filter(Boolean).join(" · ")}</div>

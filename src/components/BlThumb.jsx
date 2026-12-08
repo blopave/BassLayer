@@ -4,7 +4,7 @@ import { imgUrl, imgSrcSet } from "../utils/img";
 
 // Miniatura de 60–120 px: pedimos 2× por el proxy; si el proxy no la tiene
 // (404/caída), un segundo intento con la URL original antes del fallback.
-function ProxiedImg({ src, width, sizes, className, onFail }) {
+function ProxiedImg({ src, width, sizes, className, onFail, onLoad }) {
   const [direct, setDirect] = useState(false);
   const proxied = imgUrl(src, width);
   const useDirect = direct || proxied === src;
@@ -18,6 +18,7 @@ function ProxiedImg({ src, width, sizes, className, onFail }) {
       loading="lazy"
       decoding="async"
       onError={() => { if (!useDirect) setDirect(true); else onFail?.(); }}
+      onLoad={onLoad}
     />
   );
 }
@@ -94,15 +95,22 @@ export function ArtistPhoto({ src, name, family, onFail }) {
 }
 
 // fit="contain": el flyer entero sobre su propia copia desenfocada (bandas
-// apaisadas como "El finde", donde el recorte cortaba nombres y caras).
+// apaisadas como "El finde", donde el recorte cortaba nombres y caras; dic
+// 2026, Pablo: "que las fotos e ilustraciones se muestren completas").
+// Al cargar, la imagen deja su proporción en --ratio (entre 4:5 y 16:9): la
+// carta que va sola a lo ancho la toma y el flyer la llena sin bandas.
+const RATIO_MIN = 4 / 5, RATIO_MAX = 16 / 9;
 export function BlThumb({ image, artistImage, artistImageName, poster, onImgFail, fit, width = 120, sizes }) {
   const [imgFailed, setImgFailed] = useState(false);
   const [artistImgFailed, setArtistImgFailed] = useState(false);
+  const [ratio, setRatio] = useState(null);
   const hasImage = image && !imgFailed;
 
   if (hasImage) {
+    const contain = fit === "contain";
+    const medir = contain ? (e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; if (w && h) setRatio(Math.min(RATIO_MAX, Math.max(RATIO_MIN, w / h)).toFixed(3)); } : undefined;
     return (
-      <div className={`bl-thumb${fit === "contain" ? " bl-thumb-contain" : ""}`} aria-hidden="true">
+      <div className={`bl-thumb${contain ? " bl-thumb-contain" : ""}`} aria-hidden="true" data-ratio={ratio ? "" : undefined} style={ratio ? { "--ratio": ratio } : undefined}>
         {fit === "contain" && <div className="bl-thumb-blur" style={{ backgroundImage: `url("${imgUrl(image, width)}")` }} />}
         <ProxiedImg
           className="bl-thumb-img"
@@ -110,6 +118,7 @@ export function BlThumb({ image, artistImage, artistImageName, poster, onImgFail
           width={width}
           sizes={sizes}
           onFail={() => { setImgFailed(true); onImgFail?.(); }}
+          onLoad={medir}
         />
       </div>
     );
