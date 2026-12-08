@@ -3973,7 +3973,7 @@ span.bl-em-cartel-more { color:var(--bl-text-sec); cursor:default; }
 .bl-ciclo-meta { font:400 var(--fs-13) var(--font-sans); color:var(--bl-text-sec); }
 .bl-ciclo-cuando { font:500 var(--fs-11) var(--font-mono); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-ter); white-space:nowrap; }
 .bl-finde { margin:8px 32px 0; }
-.bl-finde .bl-day-header { padding-top:16px; }
+.bl-finde .bl-day-header { padding-top:16px; flex-wrap:wrap; row-gap:4px; } /* en mobile el rango de fechas no entra al lado del título: baja a la línea siguiente */
 .bl-finde-row { display:flex; align-items:center; gap:20px; padding:4px 0 16px; border-bottom:1px solid var(--bl-border-sub); }
 .bl-finde-thumbs { display:flex; flex:none; }
 .bl-finde-thumb { width:48px; height:60px; padding:0; margin-left:-12px; border:2px solid var(--bl-bg); border-radius:var(--r-8); overflow:hidden; background:none; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.35); transition:transform var(--duration-fast); }
