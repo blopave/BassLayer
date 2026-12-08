@@ -190,13 +190,31 @@ export function BassTrack({ events, todayKey, onCue, ciclos = 0, ciclosHoy = 0 }
       const cx = Math.round(w / 2), amp = 38;
       // El nombre más largo entra en su costado.
       const size = Math.floor(Math.min(30, (100 * (w / 2 - amp - 26)) / widest)), font = `800 ${size}px ${family}`;
+      // El dato y el rango se parten en renglones que entren en su costado
+      // (dic 2026, Pablo: "Lollapalooza Argentina" se cortaba en el borde del celular).
+      const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace";
+      const wrap = (text, f, maxW, ls = 0) => {
+        const fits = (s) => textWidth(s, f) + s.length * ls <= maxW;
+        const out = [];
+        for (const piece of (text || "").split(" · ")) {
+          let cur = "";
+          for (const word of piece.split(" ")) {
+            const next = cur ? `${cur} ${word}` : word;
+            if (cur && !fits(next)) { out.push(cur); cur = word; } else cur = next;
+          }
+          if (cur) out.push(cur);
+        }
+        return out;
+      };
       const parts = data.map((p, j) => {
         const y0 = j * segH, ww = textWidth(p.name, font), wy = Math.round(y0 + segH * 0.46);
         const left = j % 2 === 1, anchor = left ? "end" : "start", lx = left ? cx - amp - 14 : cx + amp + 14;
         const tick = left ? [lx + 8, wy, cx - amp + 4, wy] : [cx + amp - 4, wy, lx - 8, wy];
-        const lines = (p.sub || "").split(" · ").length;
-        const subAt = { x: lx, y: wy + size * 0.5 + 18 }, spanAt = { x: lx, y: wy + size * 0.5 + 18 + lines * 15 + 2 };
-        return { ...p, j, x: 0, y: y0, seg: w, h: segH, mid: wy, amp, ww, cx, lx, anchor, tick, subAt, spanAt };
+        const room = (left ? lx : w - lx) - 4;
+        const subLines = wrap(p.sub, `500 11px ${mono}`, room);
+        const spanLines = wrap((p.span || "").toUpperCase(), `500 10px ${mono}`, room, 1);
+        const subAt = { x: lx, y: wy + size * 0.5 + 18 }, spanAt = { x: lx, y: wy + size * 0.5 + 18 + subLines.length * 15 + 2 };
+        return { ...p, j, x: 0, y: y0, seg: w, h: segH, mid: wy, amp, ww, cx, lx, anchor, tick, subAt, spanAt, subLines, spanLines };
       });
       const bars = [[], [], []], step = Math.round(2.6 * dprG) / dprG;
       let i = 0;
@@ -401,9 +419,11 @@ export function BassTrack({ events, todayKey, onCue, ciclos = 0, ciclosHoy = 0 }
                     <line className="btk-tick" x1={c.tick[0]} y1={c.tick[1]} x2={c.tick[2]} y2={c.tick[3]} />
                     <text className="btk-name is-out" x={c.lx} y={c.mid} textAnchor={c.anchor} dominantBaseline="central" style={{ font: geo.font }} aria-hidden="true">{c.name}</text>
                     <text className="btk-sub" x={c.subAt.x} y={c.subAt.y} textAnchor={c.anchor}>
-                      {(c.sub || "").split(" · ").map((l, k) => <tspan key={k} x={c.subAt.x} dy={k ? 15 : 0}>{l}</tspan>)}
+                      {c.subLines.map((l, k) => <tspan key={k} x={c.subAt.x} dy={k ? 15 : 0}>{l}</tspan>)}
                     </text>
-                    <text className="btk-span" x={c.spanAt.x} y={c.spanAt.y} textAnchor={c.anchor}>{c.span}</text>
+                    <text className="btk-span" x={c.spanAt.x} y={c.spanAt.y} textAnchor={c.anchor}>
+                      {c.spanLines.map((l, k) => <tspan key={k} x={c.spanAt.x} dy={k ? 13 : 0}>{l}</tspan>)}
+                    </text>
                   </>
                 ) : (
                   // Desktop: la palabra se ve en el canvas (hecha de barras); acá, su caja real para el foco y la lectura.
