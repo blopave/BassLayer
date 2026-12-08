@@ -108,15 +108,19 @@ async function run(vp) {
     // Los paneles ocultos (mundo inactivo) son inert a propósito: lo que se
     // chequea es que abrir+cerrar un diálogo deje la cuenta igual que antes.
     const inertCount = () => page.locator("[inert]").count();
-    // Bienvenida (oct 2026): una línea sobre la home que no tapa nada ni bloquea
-    // el scroll, y se va sola con el primer gesto. No es un cartel.
+    // Aviso del home (dic 2026, Pablo: "¿cómo se da cuenta que Bass y Layer son
+    // clickeables?"): "Tocá Bass o Layer para entrar", con las dos palabras
+    // tocables; no tapa nada ni bloquea el scroll, y queda hasta que se elige.
     const welcome = page.locator(".bl-welcome-line");
-    await welcome.waitFor({ state: "visible", timeout: 15_000 }).catch(() => fail(vp.name, "bienvenida", "no aparece la línea de bienvenida en la primera visita"));
-    if (await page.locator('.bl-onboarding, [role="dialog"][aria-modal="true"]').count()) fail(vp.name, "bienvenida", "la bienvenida volvió a ser un cartel que tapa la home");
-    if ((await page.evaluate(() => document.body.style.overflow)) === "hidden") fail(vp.name, "bienvenida", "la bienvenida bloquea el scroll");
+    await welcome.waitFor({ state: "visible", timeout: 15_000 }).catch(() => fail(vp.name, "guía", "no aparece la línea que dice qué hacer en el home"));
+    if (await page.locator('.bl-onboarding, [role="dialog"][aria-modal="true"]').count()) fail(vp.name, "guía", "la guía volvió a ser un cartel que tapa la home");
+    if ((await page.evaluate(() => document.body.style.overflow)) === "hidden") fail(vp.name, "guía", "la guía bloquea el scroll");
+    if ((await welcome.getByRole("button").count()) !== 2) fail(vp.name, "guía", "la guía no ofrece los dos mundos como botones");
+    if (!/(Tocá|Hacé clic en) Bass o Layer para entrar/.test(((await welcome.textContent()) || "").replace(/\s+/g, " "))) fail(vp.name, "guía", "el aviso no dice \"Tocá Bass o Layer para entrar\"");
     await page.waitForTimeout(900);
     await page.mouse.wheel(0, 40);
-    await welcome.waitFor({ state: "detached", timeout: 5_000 }).catch(() => fail(vp.name, "bienvenida", "la línea no se va con el primer gesto"));
+    await page.waitForTimeout(600);
+    if (!(await welcome.isVisible().catch(() => false))) fail(vp.name, "guía", "la guía se va antes de que se elija un mundo");
     await page.waitForTimeout(1200); // entrada del home (fade de los mundos)
     await expectNone("home", homeCollisions);
     await expectNone("home", lowContrast);
@@ -125,37 +129,38 @@ async function run(vp) {
     // El home es la ficha (oct 2026): el vinilo, las velas y "Bass LAYER" encima, como selector.
     const fichaSvg = page.locator(".bhf-mk svg");
     if (!(await fichaSvg.count())) fail(vp.name, "home", "el home no muestra la ficha");
-    if (!/Bass\s*LAYER/.test(((await page.locator(".bhf-nm").textContent().catch(() => "")) || "").replace(/Entrar →|Enter →/g, " ").replace(/\s+/g, " "))) fail(vp.name, "home", "la ficha no muestra \"Bass LAYER\"");
+    if ((await page.locator(".bhf-nm .bhf-w .w").allTextContents()).join(" ") !== "Bass LAYER") fail(vp.name, "home", "la ficha no muestra \"Bass LAYER\"");
     // En reposo ningún mundo está elegido; pasar (o tocar una vez en el celular) elige sin entrar.
     if (await page.locator('.bhf[data-w="bass"], .bhf[data-w="layer"]').count()) fail(vp.name, "home", "la ficha arranca con un mundo elegido: el reposo es neutral");
     const bassHalf = page.getByRole("button", { name: /^Bass —/ }).first();
+    const goPx = await page.locator(".bhf-w.b .go").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)).catch(() => 0);
+    if (goPx < 11) fail(vp.name, "home", `"Entrar →" mide ${goPx}px: no se lee`);
     if (vp.isMobile) {
+      // Un toque entra (dic 2026): el mundo se enciende un instante y después entra (antes eran dos toques).
       await bassHalf.click();
-      await page.waitForTimeout(300);
-      if ((await page.locator(".bhf").getAttribute("data-w").catch(() => "")) !== "bass") fail(vp.name, "home", "en el celular el primer toque no elige Bass");
-      if (await page.locator(".bl-btrack").isVisible().catch(() => false)) fail(vp.name, "home", "en el celular el primer toque entra directo: tiene que mostrar el mundo primero");
+      await page.waitForTimeout(250);
+      if ((await page.locator(".bhf").getAttribute("data-w").catch(() => "")) !== "bass") fail(vp.name, "home", "en el celular el toque no enciende Bass antes de entrar");
+      if (!(await page.locator(".bl-btrack").waitFor({ state: "visible", timeout: 6_000 }).then(() => true, () => false))) fail(vp.name, "home", "en el celular un toque no entra a Bass");
     } else {
       await bassHalf.hover();
       await page.waitForTimeout(300);
       if ((await page.locator(".bhf").getAttribute("data-w").catch(() => "")) !== "bass") fail(vp.name, "home", "pasar por el vinilo no elige Bass");
     }
-    // Al elegir, la ficha dice qué hay en ese mundo, y "Entrar →" se lee (11 px como mínimo, también en el celular).
-    await page.waitForTimeout(1500);
-    if (!/M[ÚU]SICA|MUSIC/.test((await fichaSvg.textContent().catch(() => "")) || "")) fail(vp.name, "home", "al elegir Bass la ficha no dice qué hay (Música · Festivales · Agenda)");
-    // "AGENDA" cae sobre las velas: debajo de la leyenda las velas se apagan (oct 2026, Pablo: "no se lee claramente").
-    const limpia = await page.evaluate(() => [...document.querySelectorAll(".bhf-mk svg g[mask]")].some((g) => g.querySelector("rect[width]") && g.querySelector("line") && document.querySelector(g.getAttribute("mask").slice(4, -1))?.querySelector("path[stroke]")));
-    if (!limpia) fail(vp.name, "home", "al elegir Bass la leyenda pisa las velas (\"AGENDA\" no se lee limpio)");
-    const goPx = await page.locator(".bhf-w.b .go").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)).catch(() => 0);
-    if (goPx < 11) fail(vp.name, "home", `"Entrar →" mide ${goPx}px: no se lee`);
+    // Al elegir, la ficha dice qué hay en ese mundo (en el celular se ve un instante: el toque ya entra).
     if (!vp.isMobile) {
+      await page.waitForTimeout(1500);
+      if (!/M[ÚU]SICA|MUSIC/.test((await fichaSvg.textContent().catch(() => "")) || "")) fail(vp.name, "home", "al elegir Bass la ficha no dice qué hay (Música · Festivales · Agenda)");
+      // "AGENDA" cae sobre las velas: debajo de la leyenda las velas se apagan (oct 2026, Pablo: "no se lee claramente").
+      const limpia = await page.evaluate(() => [...document.querySelectorAll(".bhf-mk svg g[mask]")].some((g) => g.querySelector("rect[width]") && g.querySelector("line") && document.querySelector(g.getAttribute("mask").slice(4, -1))?.querySelector("path[stroke]")));
+      if (!limpia) fail(vp.name, "home", "al elegir Bass la leyenda pisa las velas (\"AGENDA\" no se lee limpio)");
       // Fuera de la ficha, reposo neutral: ningún mundo queda elegido.
       await page.mouse.move(8, Math.round(vp.viewport.height / 2));
       await page.waitForTimeout(300);
       if (await page.locator('.bhf[data-w="bass"], .bhf[data-w="layer"]').count()) fail(vp.name, "home", "al salir de la ficha queda un mundo elegido: tiene que volver a neutral");
       await bassHalf.hover();
       await page.waitForTimeout(300);
+      await bassHalf.click();
     }
-    await bassHalf.click();
 
     // Índice de Bass (sept 2026): la portada es solo la forma de onda con tres
     // hot cues — Noticias, Agenda, Festivales —; Hoy, el finde, De gira y la
@@ -597,8 +602,7 @@ async function run(vp) {
     // hablan el idioma de la Agenda — número de apertura, filtros de
     // texto, pared de afiches y afiche de la casa cuando no hay imagen.
     await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
-    // En el celular la ficha pide dos toques: el primero elige, el segundo entra.
-    for (let n = vp.isMobile ? 2 : 1; n > 0; n--) await page.getByRole("button", { name: /^Bass —/ }).first().click().catch(() => {});
+    await page.getByRole("button", { name: /^Bass —/ }).first().click().catch(() => {});
     await page.locator(".btk-cue", { hasText: /Noticias|News/ }).first().dispatchEvent("click").catch(() => {});
     await page.locator(".bl-bass-news-item").first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
     if (await page.locator(".bl-bass-news-item").count()) {
@@ -1297,7 +1301,16 @@ async function runApp() {
     if (!(await pg.locator(".bl-util-app").count())) F("iPhone", "el menú ⋯ no ofrece la app");
     else {
       await pg.locator(".bl-util-app").click();
-      if (!/Agregar a inicio|Add to Home Screen/.test((await pg.locator(".bl-app-line").textContent().catch(() => "")) || "")) F("iPhone", "la app del menú no explica cómo agregarla al inicio");
+      // Dic 2026: en iPhone el camino es una hoja con los tres pasos dibujados, no una línea de texto.
+      const guia = pg.locator(".bl-guia-app");
+      if (!(await guia.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false))) F("iPhone", "la app del menú no abre la guía de «Agregar a inicio»");
+      else {
+        if ((await guia.locator(".bl-guia-app-pasos li").count()) !== 3) F("iPhone", "la guía no muestra los tres pasos");
+        if (!/Agregar a inicio|Add to Home Screen/.test((await guia.textContent()) || "")) F("iPhone", "la guía no nombra «Agregar a inicio»");
+        if ((await guia.locator(".bl-guia-app-chip svg").count()) < 2) F("iPhone", "la guía no dibuja los íconos de Compartir y Agregar");
+        await pg.keyboard.press("Escape"); await pg.waitForTimeout(300);
+        if (await guia.count()) F("iPhone", "Escape no cierra la guía");
+      }
     }
     await c.close();
   } catch (e) {

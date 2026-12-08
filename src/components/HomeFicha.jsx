@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ficha, objetivo, setPrecio, ESTADO_INICIAL, KL } from "../brand/ficha";
 
+
 /* ══════════════════════════════════════════════════════════════
    HomeFicha — el home es la ficha de la marca (ronda 19).
    El vinilo es Bass, las velas (BTC real de 7 días) son Layer, sobre un
@@ -9,8 +10,11 @@ import { ficha, objetivo, setPrecio, ESTADO_INICIAL, KL } from "../brand/ficha";
    Reposo: neutral y quieto (oct 2026, Pablo): ningún mundo se insinúa más
    que el otro, y la ficha no se redibuja.
    Elegir: pasar por cada mitad o por su palabra (o el teclado); la ficha dice
-   qué hay en ese mundo (ver `leyenda` en brand/ficha.js). En el celular, el
-   primer toque muestra el mundo y el segundo entra.
+   qué hay en ese mundo (ver `leyenda` en brand/ficha.js).
+   Dic 2026 (Pablo: "¿cómo se da cuenta que Bass y Layer son clickeables?"):
+   lo dice un aviso abajo ("Tocá Bass o Layer para entrar", en App) y en el
+   celular un toque entra — el mundo se enciende un instante como confirmación
+   y sigue el barrido (antes eran dos toques y el primero parecía no hacer nada).
    ══════════════════════════════════════════════════════════════ */
 
 export default function HomeFicha({ prices = [], t, locale, isMobile, active = true, onEnter }) {
@@ -23,6 +27,7 @@ export default function HomeFicha({ prices = [], t, locale, isMobile, active = t
   // BTC real de 7 días para las velas (la misma serie que usa /api/prices).
   const btc = useMemo(() => (prices || []).find((p) => String(p.sym || "").toUpperCase() === "BTC"), [prices]);
   useEffect(() => { if (btc?.sparkline) setPrecio(btc.sparkline); }, [btc]);
+
 
   // ── Animación: solo con el home a la vista y un mundo elegido (en el celular, a 30 cuadros por segundo).
   useEffect(() => {
@@ -68,9 +73,18 @@ export default function HomeFicha({ prices = [], t, locale, isMobile, active = t
   }, [isMobile]);
 
   // ── Elegir y entrar.
+  const entrando = useRef(false);
   const tocar = (e, m) => {
-    // Celular: el primer toque muestra el mundo, el segundo entra.
-    if (isMobile && wRef.current !== m) { setW(m); return; }
+    if (entrando.current) return;
+    // Celular: un toque entra. El mundo se enciende primero un instante (la
+    // confirmación de qué elegiste) y después corre el barrido desde el dedo.
+    if (isMobile && wRef.current !== m) {
+      entrando.current = true;
+      setW(m);
+      const punto = { clientX: e.clientX, clientY: e.clientY };
+      setTimeout(() => { entrando.current = false; onEnter(punto, m === "bass" ? 0 : 1); }, 520);
+      return;
+    }
     onEnter(e, m === "bass" ? 0 : 1);
   };
   const pasar = (m) => () => { if (!isMobile) setW(m); };

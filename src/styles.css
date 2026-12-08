@@ -3849,6 +3849,27 @@ span.bl-em-cartel-more { color:var(--bl-text-sec); cursor:default; }
 .bl-app-x { width:32px; height:32px; border:0; border-radius:50%; background:none; color:var(--bl-text-muted, var(--bl-text)); font-size:var(--fs-22); line-height:1; cursor:pointer; }
 .bl-app-x:hover, .bl-app-go:hover { opacity:.7; }
 @media (max-width:768px) { .bl-app-line { justify-content:space-between; text-align:left; } }
+/* La guía de iPhone (dic 2026): los tres pasos de «Agregar a inicio» dibujados,
+   en una hoja desde abajo — Apple no deja que una página se agregue sola. */
+.bl-guia-app-fondo { z-index:9990; justify-content:center; }
+.bl-guia-app { max-width:460px; gap:18px; }
+.bl-guia-app-head { display:flex; gap:14px; align-items:flex-start; }
+.bl-guia-app-ico { width:48px; height:48px; border-radius:11px; flex-shrink:0; box-shadow:0 0 0 1px var(--bl-border); }
+.bl-guia-app-baj { margin:6px 0 0; font-size:var(--fs-13); line-height:1.45; color:var(--bl-text-sec); }
+.bl-guia-app-pasos { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border:1px solid var(--bl-border-sub); border-radius:var(--r-12); }
+.bl-guia-app-pasos li { display:grid; grid-template-columns:28px 1fr auto; align-items:center; gap:12px; padding:14px 14px; }
+.bl-guia-app-pasos li + li { border-top:1px solid var(--bl-border-sub); }
+.bl-guia-app-n { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font:600 var(--fs-12) var(--font-mono); color:var(--bl-black); background:var(--bl-accent-bass); }
+.bl-guia-app-txt { display:flex; flex-direction:column; gap:3px; font-size:var(--fs-14); color:var(--bl-text); line-height:1.35; }
+.bl-guia-app-txt b { font-weight:600; }
+.bl-guia-app-txt small { font-size:var(--fs-12); color:var(--bl-text-ter); }
+/* El ícono como lo muestra iOS: azul de sistema sobre gris claro. */
+.bl-guia-app-chip { min-width:40px; height:40px; padding:0 9px; border-radius:10px; display:grid; place-items:center; background:#F2F2F7; color:#0A84FF; }
+.bl-guia-app-chip-txt { font:600 var(--fs-14) system-ui, -apple-system, sans-serif; }
+.bl-guia-app-abajo { margin:-4px 0 0; text-align:center; font:var(--fs-11) var(--font-mono); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-ter); }
+.bl-guia-app-abajo span { display:inline-block; margin-left:4px; color:var(--bl-accent-bass); animation:bl-guia-abajo 1.4s ease-in-out infinite; }
+@keyframes bl-guia-abajo { 50% { transform:translateY(4px); } }
+@media (prefers-reduced-motion:reduce) { .bl-guia-app-abajo span { animation:none; } }
 
 /* Sin conexión (arriba tapaba el encabezado): por encima de la invitación. */
 .bl-offline-line { z-index:9760; font-size:var(--fs-13); background:color-mix(in srgb, var(--bl-bg) 82%, transparent); animation-duration:.6s; }
@@ -4090,6 +4111,12 @@ span.bl-em-cartel-more { color:var(--bl-text-sec); cursor:default; }
 .bhf[data-w="bass"] .bhf-w.b, .bhf[data-w="layer"] .bhf-w.l { opacity:1; transform:translateY(-.06em); filter:brightness(1.15); }
 .bhf[data-w="bass"] .bhf-w.l, .bhf[data-w="layer"] .bhf-w.b { opacity:.28; }
 .bhf[data-w="bass"] .bhf-w.b .go, .bhf[data-w="layer"] .bhf-w.l .go { opacity:1; }
+/* El aviso del home (dic 2026, Pablo): "Tocá Bass o Layer para entrar", hasta que se elige. Las dos palabras también entran. */
+.bl-guia-line { padding:2px 20px; pointer-events:auto; display:flex; align-items:center; gap:.3em; flex-wrap:nowrap; justify-content:center; white-space:nowrap; }
+.bl-guia-line button { font:inherit; color:inherit; background:none; border:0; padding:0 .1em; min-height:44px; cursor:pointer; display:inline-flex; align-items:center; }
+.bl-guia-line button b { font-weight:600; }
+.bl-guia-line .gb b { color:#C49070; } .bl-guia-line .gl b { color:#6CB8C8; }
+
 /* Día: la ficha es un objeto oscuro (un vinilo es negro) sobre papel. */
 .bl-root.day-mode .bhf { background:radial-gradient(70% 60% at 50% 50%, #F3EFE8, #E2DCD2 78%); }
 .bl-root.day-mode .bhf-half:focus-visible { box-shadow:inset 0 0 0 2px rgba(11,11,11,.35); }

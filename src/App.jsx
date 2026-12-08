@@ -940,7 +940,7 @@ export default function App() {
               {`BassLayer — Bass: ${localEvents.length} ${localEvents.length === 1 ? t("home.evento") : t("home.eventos")} ${t("home.enAgenda")}. Layer: ${t("home.blockchain")}.`}
             </h1>
           )}
-          <HomeFicha events={localEvents} prices={prices ?? []} t={t} locale={locale} isMobile={isMobile} active={view === "home"} onEnter={navigateToSections} />
+          <HomeFicha prices={prices ?? []} t={t} locale={locale} isMobile={isMobile} active={view === "home"} onEnter={navigateToSections} />
 
         </main>
       </div>
@@ -1038,10 +1038,16 @@ export default function App() {
       {/* BIENVENIDA: primera visita, una línea que no tapa la home */}
       {/* Solo sobre el home (auditoría S3): en un interior al que se llega por un link, tapaba contenido. */}
 
-      {showOnboarding && view === "home" && (
-        <div className="bl-pill-line bl-welcome-line" role="status">
-          <span>{t("welcome.line")}</span>
-        </div>
+      {/* Dic 2026 (Pablo): el aviso del home dice qué hacer — "Tocá Bass o
+          Layer para entrar" — y queda hasta que se elige. Las palabras entran. */}
+      {loaded && view === "home" && !heroExiting && !utilOpen && !esApp() && (
+        <nav className="bl-pill-line bl-welcome-line bl-guia-line" aria-label={`${isMobile ? t("home.avisoToque") : t("home.avisoClic")} Bass ${t("home.avisoO")} Layer ${t("home.avisoFin")}`}>
+          <span>{isMobile ? t("home.avisoToque") : t("home.avisoClic")}{" "}</span>
+          <button type="button" className="gb" onClick={(e) => navigateToSections(e, 0)}><b>Bass</b></button>
+          <span>{" "}{t("home.avisoO")}{" "}</span>
+          <button type="button" className="gl" onClick={(e) => navigateToSections(e, 1)}><b>Layer</b></button>
+          <span>{" "}{t("home.avisoFin")}</span>
+        </nav>
       )}
 
       {/* UTILITY CLUSTER — home / about / lang / mode.
