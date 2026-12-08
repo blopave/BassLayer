@@ -3712,7 +3712,7 @@
 .bl-tour.is-compact .bl-tour-card .bl-thumb { aspect-ratio:auto; height:100%; min-height:84px; }
 .bl-tour.is-compact .bl-tour-body { gap:4px; padding:8px 12px; align-content:center; }
 .bl-tour.is-compact .bl-tour-who { font-size:var(--fs-14); }
-.bl-tour.is-compact .bl-tour-route { flex-wrap:nowrap; overflow:hidden; }
+.bl-tour.is-compact .bl-tour-route { flex-wrap:nowrap; overflow:hidden; -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 24px), transparent); } /* la ruta que no entra se funde en el borde, no queda cortada a mitad de palabra */
 @media (max-width:768px) { .bl-tour.is-compact .bl-tour-row { grid-auto-columns:82%; } }
 
 /* ══ Ficha de evento sin scroll (oct 2026) ══
