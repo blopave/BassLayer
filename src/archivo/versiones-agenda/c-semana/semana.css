@@ -1,0 +1,205 @@
+/* Versión C · Semana — la Agenda como calendario de siete noches.
+   Todas las clases van con prefijo vc-. */
+
+.vc { --vc-wb: 68px; --vc-gap: 10px; padding:0 0 24px; }
+
+/* ── Control: familia · dónde · buscar en una fila ── */
+.vc-controls-d { display:flex; align-items:center; gap:24px; margin:18px 32px 0; }
+.vc-controls-d .bl-filters.vc-fam { position:static; padding:0; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; gap:20px; flex:0 0 auto; overflow:visible; }
+.vc .bl-filters.vc-fam .bl-filter-chip,
+.bl-sheet .bl-filters.vc-fam .bl-filter-chip {
+  font-family:var(--font-mono); font-size:var(--fs-12); letter-spacing:var(--tr-1); text-transform:uppercase; font-weight:500;
+  color:var(--bl-text-ter); padding:10px 0; min-height:44px; border:none; border-radius:0; background:transparent;
+}
+.vc .bl-filters.vc-fam .bl-filter-count, .bl-sheet .bl-filters.vc-fam .bl-filter-count { margin-left:6px; }
+.vc .bl-filters.vc-fam .bl-filter-chip:hover { color:var(--bl-text-sec); }
+.vc .bl-filters.vc-fam .bl-filter-chip.active,
+.bl-sheet .bl-filters.vc-fam .bl-filter-chip.active { color:var(--bl-accent-bass); font-weight:600; }
+.vc .bl-ctrl-bar.vc-ctrl { flex:1; margin:0; }
+.vc .bl-ctrl-bar.vc-ctrl .bl-ctrl-seg { padding:10px 18px; }
+.bl-sheet .bl-filters.vc-fam { position:static; padding:0; gap:20px; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
+
+/* ── Barra de la semana: anterior · cuál es · siguiente · Hoy / Este finde ── */
+.vc-weekbar {
+  position:sticky; top:0; z-index:897;
+  display:flex; align-items:center; gap:12px;
+  height:var(--vc-wb); margin:16px 0 0; padding:0 32px;
+  background:var(--bl-glass-light); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--bl-border-sub); border-bottom:1px solid var(--bl-border-sub);
+}
+.vc-nav {
+  display:grid; place-items:center; width:44px; height:44px; flex:0 0 auto; padding:0;
+  border:1px solid var(--bl-border); border-radius:999px; background:transparent; color:var(--bl-text);
+  cursor:pointer; transition:border-color .2s, color .2s, opacity .2s;
+}
+.vc-nav:hover:not(:disabled) { border-color:var(--bl-accent-bass); color:var(--bl-accent-bass); }
+.vc-nav:disabled { opacity:.28; cursor:default; }
+.vc-week-t { display:flex; align-items:baseline; gap:14px; min-width:0; padding:0 6px; }
+.vc-week-name { font-family:var(--font-sans); font-weight:700; font-size:var(--fs-20, 20px); letter-spacing:-0.015em; color:var(--bl-title); white-space:nowrap; }
+.vc-week-range { font-family:var(--font-mono); font-size:var(--fs-12); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-ter); white-space:nowrap; }
+.vc-week-range b { color:var(--bl-accent-bass); font-weight:600; }
+.vc-chips { display:flex; gap:8px; margin-left:auto; }
+.vc-chip {
+  display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:0 16px;
+  font-family:var(--font-mono); font-size:var(--fs-11); letter-spacing:var(--tr-16); text-transform:uppercase;
+  color:var(--bl-text-sec); background:transparent; border:1px solid var(--bl-border); border-radius:999px;
+  cursor:pointer; white-space:nowrap; transition:color .2s, border-color .2s, background .2s;
+}
+.vc-chip:hover { color:var(--bl-text); border-color:var(--bl-text-ter); }
+.vc-chip.is-on { color:var(--bl-bg); background:var(--bl-accent-bass); border-color:var(--bl-accent-bass); }
+.vc-chip-saved.is-on { color:var(--bl-bg); background:var(--bl-saved); border-color:var(--bl-saved); }
+.vc-nav:focus-visible, .vc-chip:focus-visible, .vc-more:focus-visible, .vc-strip-d:focus-visible, .vc-fijo:focus-visible {
+  outline:2px solid var(--bl-accent-bass); outline-offset:2px;
+}
+
+/* ── La grilla: siete columnas que bajan juntas ── */
+.vc-grid {
+  display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:0 var(--vc-gap);
+  padding:0 32px; align-items:stretch;   /* columnas a lo alto de la grilla: las cabeceras quedan fijas juntas */
+}
+.vc-col { min-width:0; position:relative; }
+.vc-col-head {
+  position:sticky; top:var(--vc-wb); z-index:5;
+  display:grid; grid-template-columns:1fr auto; grid-template-areas:"day date" "n n"; align-items:baseline; row-gap:2px;
+  margin:0; padding:14px 2px 12px; min-height:66px; box-sizing:border-box; align-content:center;
+  background:var(--bl-section-bg); border-bottom:1px solid var(--bl-border);
+  font-weight:400;
+}
+.vc-col-day { grid-area:day; font-family:var(--font-mono); font-size:var(--fs-11); letter-spacing:var(--tr-16); text-transform:uppercase; color:var(--bl-text-sec); }
+.vc-col-date { grid-area:date; font-family:var(--font-sans); font-weight:700; font-size:22px; line-height:1; letter-spacing:-0.02em; color:var(--bl-title); font-variant-numeric:tabular-nums; }
+.vc-col-date small { font-family:var(--font-mono); font-weight:500; font-size:var(--fs-10); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-ter); }
+.vc-col-n { grid-area:n; font-family:var(--font-mono); font-size:var(--fs-10); letter-spacing:var(--tr-1); text-transform:uppercase; color:var(--bl-text-ter); }
+.vc-col.is-hoy .vc-col-head { border-bottom:2px solid var(--bl-accent-bass); }
+.vc-col.is-hoy .vc-col-day, .vc-col.is-hoy .vc-col-n { color:var(--bl-accent-bass); }
+.vc-col.is-finde .vc-col-day::after { content:""; display:inline-block; width:5px; height:5px; margin-left:7px; border-radius:50%; background:var(--bl-accent-bass); opacity:.55; vertical-align:middle; }
+.vc-col.is-zero .vc-col-date { color:var(--bl-text-ter); }
+.vc-col.is-foco .vc-col-head { border-bottom:2px solid var(--bl-accent-bass); }
+.vc-col.is-dim > .vc-col-body { opacity:.32; transition:opacity .3s; }
+.vc-col.is-dim:hover > .vc-col-body, .vc-col.is-dim:focus-within > .vc-col-body { opacity:1; }
+.vc-col-body { display:flex; flex-direction:column; gap:2px; padding:10px 0 28px; transition:opacity .3s; }
+.vc-col-vacia { padding:18px 2px; font-family:var(--font-mono); color:var(--bl-text-ter); opacity:.5; }
+
+/* ── Fiesta: fila compacta; la primera de la noche, cartel ── */
+.vc-card {
+  position:relative; display:grid; grid-template-columns:40px minmax(0, 1fr); gap:10px; align-items:start;
+  padding:7px 4px 7px 6px; border-radius:10px; transition:background .2s;
+}
+.vc-card:hover { background:var(--bl-subtle-hover); }
+.vc-card-open { position:absolute; inset:0; z-index:1; width:100%; padding:0; border:0; border-radius:inherit; background:transparent; cursor:pointer; }
+.vc-card-open:focus-visible { outline:2px solid var(--bl-accent-bass); outline-offset:1px; }
+.vc-card-img { width:40px; height:40px; margin-top:2px; border-radius:6px; overflow:hidden; background:var(--bl-surface); }
+.vc-card-img .bl-thumb { width:100%; height:100%; aspect-ratio:auto; border-radius:0; margin:0; }
+.vc-card-img .bl-thumb-img, .vc-card-img img { width:100%; height:100%; object-fit:cover; display:block; }
+.vc-card-body { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.vc-card-time { font-family:var(--font-mono); font-size:var(--fs-11); letter-spacing:.02em; color:var(--bl-accent-bass); font-variant-numeric:tabular-nums; }
+.vc-card-time em { font-style:normal; color:var(--bl-text-ter); text-transform:uppercase; letter-spacing:var(--tr-1); font-size:var(--fs-10); }
+.vc-card-name {
+  font-family:var(--font-sans); font-weight:600; font-size:13.5px; line-height:1.25; color:var(--bl-title);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere;
+}
+.vc-card-venue { font-family:var(--font-sans); font-size:12px; line-height:1.3; color:var(--bl-text-ter); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vc-card-lineup { font-family:var(--font-sans); font-size:12px; line-height:1.35; color:var(--bl-text-sec); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.vc-card .bl-save-btn.vc-save { position:absolute; z-index:2; top:4px; right:2px; width:32px; height:32px; opacity:0; background:var(--bl-section-bg); border-radius:999px; transition:opacity .2s, color .2s; }
+.vc-card:hover .vc-save, .vc-card:focus-within .vc-save, .vc-save.on { opacity:1; }
+
+/* Cartel: el flyer entero arriba, el texto abajo. */
+.vc-card.is-lead { grid-template-columns:minmax(0, 1fr); gap:9px; padding:6px 6px 12px; margin-bottom:6px; }
+.vc-card.is-lead .vc-card-img { width:100%; height:auto; aspect-ratio:4/5; border-radius:8px; }
+.vc-card.is-lead .bl-save-btn.vc-save { position:absolute; top:12px; right:12px; opacity:1; background:rgba(0,0,0,.55); color:#fff; border-radius:999px; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+.vc-card.is-lead .vc-save.on { color:var(--bl-accent-bass); }
+.vc-card.is-lead .vc-card-name { font-size:15px; -webkit-line-clamp:3; }
+.vc-card:not(.is-lead) .vc-card-name { -webkit-line-clamp:3; font-size:13px; }
+
+/* Ciclos fijos: discretos, punteados. */
+.vc-fijo {
+  display:flex; flex-direction:column; gap:2px; margin-top:6px; padding:9px 10px;
+  border:1px dashed var(--bl-border); border-radius:10px; text-decoration:none; color:inherit; transition:border-color .2s;
+}
+.vc-fijo:hover { border-color:var(--bl-accent-bass); }
+.vc-fijo-k { font-family:var(--font-mono); font-size:var(--fs-10); letter-spacing:var(--tr-16); text-transform:uppercase; color:var(--bl-accent-bass); }
+.vc-fijo-name { font-family:var(--font-sans); font-weight:600; font-size:13px; color:var(--bl-text); }
+.vc-fijo-meta { font-family:var(--font-sans); font-size:11.5px; color:var(--bl-text-ter); }
+
+.vc-more {
+  margin:6px 4px 0; min-height:40px; padding:0 12px; align-self:flex-start;
+  font-family:var(--font-mono); font-size:var(--fs-11); letter-spacing:var(--tr-16); text-transform:uppercase;
+  color:var(--bl-accent-bass); background:transparent; border:1px solid var(--bl-border); border-radius:999px; cursor:pointer;
+  transition:border-color .2s, background .2s;
+}
+.vc-more:hover { border-color:var(--bl-accent-bass); background:var(--bl-subtle-hover); }
+
+.vc-empty { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:20px 32px 0; font-family:var(--font-sans); color:var(--bl-text-sec); }
+
+/* Lo de abajo de la grilla. */
+.vc-after { margin-top:24px; border-top:1px solid var(--bl-border-sub); padding-top:8px; }
+
+/* ── Laptop chica: siete columnas siguen entrando, el texto se ajusta ── */
+@media (max-width:1180px) and (min-width:769px) {
+  .vc-grid { padding:0 20px; --vc-gap:6px; }
+  .vc-weekbar, .vc-controls-d { padding-left:20px; padding-right:20px; margin-left:0; margin-right:0; }
+  .vc-card:not(.is-lead) { grid-template-columns:minmax(0, 1fr); }
+  .vc-card:not(.is-lead) .vc-card-img { display:none; }
+  .vc-week-range { display:none; }
+}
+
+/* ── Celular: las noches apiladas, la tira de días fija arriba ── */
+@media (max-width:768px) {
+  .vc { --vc-strip: 66px; }
+  .vc .bl-ctrl-bar.vc-ctrl { margin:12px 16px 0; }
+  .vc-weekbar { position:static; height:auto; flex-wrap:wrap; gap:10px 10px; margin:12px 0 0; padding:12px 16px; border-bottom:none; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .vc-week-t { flex:1; flex-direction:column; gap:3px; align-items:center; text-align:center; }
+  .vc-week-name { font-size:18px; }
+  .vc-week-range { font-size:var(--fs-10); }
+  .vc-chips { width:100%; margin:0; justify-content:center; }
+  .vc-chip { min-height:44px; }
+
+  .vc-strip {
+    position:sticky; top:0; z-index:897;
+    display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px;
+    height:var(--vc-strip); padding:6px 8px;
+    background:var(--bl-glass-light); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--bl-border-sub); border-bottom:1px solid var(--bl-border-sub);
+  }
+  .vc-strip-d {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    min-width:0; min-height:44px; padding:0; border:0; border-radius:10px; background:transparent; color:var(--bl-text-sec); cursor:pointer;
+    transition:background .2s, color .2s;
+  }
+  .vc-strip-l { font-family:var(--font-mono); font-size:9.5px; letter-spacing:.08em; color:var(--bl-text-ter); }
+  .vc-strip-n { font-family:var(--font-sans); font-weight:700; font-size:16px; line-height:1.05; color:var(--bl-title); font-variant-numeric:tabular-nums; }
+  .vc-strip-c { font-family:var(--font-mono); font-size:10px; color:var(--bl-accent-bass); font-variant-numeric:tabular-nums; }
+  .vc-strip-d.is-zero .vc-strip-n, .vc-strip-d.is-zero .vc-strip-c { color:var(--bl-text-ter); opacity:.6; }
+  .vc-strip-d.is-hoy .vc-strip-l { color:var(--bl-accent-bass); }
+  .vc-strip-d.is-on { background:var(--bl-accent-bass); }
+  .vc-strip-d.is-on .vc-strip-l, .vc-strip-d.is-on .vc-strip-n, .vc-strip-d.is-on .vc-strip-c { color:var(--bl-bg); opacity:1; }
+  .vc.is-finde .vc-strip-d.is-finde:not(.is-on) { box-shadow:inset 0 -2px 0 var(--bl-accent-bass); border-radius:10px 10px 4px 4px; }
+
+  .vc-grid { grid-template-columns:minmax(0, 1fr); padding:0 16px; }
+  .vc-col { scroll-margin-top:calc(var(--vc-strip) + 4px); }
+  .vc-col-head { top:var(--vc-strip); grid-template-columns:auto 1fr auto; grid-template-areas:"day date n"; column-gap:10px; padding:16px 0 10px; }
+  .vc-col-day { font-size:var(--fs-12); }
+  .vc-col-date { font-size:20px; }
+  .vc-col-n { text-align:right; }
+  .vc-col.is-dim > .vc-col-body { opacity:.45; }
+  .vc-col.is-zero .vc-col-body { padding:6px 0 14px; }
+  .vc-col-vacia { padding:6px 0; }
+
+  .vc-col-body { padding:12px 0 22px; gap:4px; }
+  .vc-card { grid-template-columns:64px minmax(0, 1fr) auto; gap:12px; padding:8px 0 8px 0; align-items:center; }
+  .vc-card-img { width:64px; height:64px; margin-top:0; }
+  .vc-card-name { font-size:15px; }
+  .vc-card-venue { font-size:13px; }
+  .vc-card .bl-save-btn.vc-save { position:relative; top:auto; right:auto; opacity:1; width:44px; height:44px; align-self:center; background:transparent; }
+  .vc-card.is-lead { grid-template-columns:minmax(0, 1fr); padding:4px 0 14px; }
+  .vc-card.is-lead .vc-card-img { aspect-ratio:4/3; }
+  .vc-card.is-lead .vc-card-img .bl-thumb-img { object-position:center 30%; }
+  .vc-card.is-lead .vc-card-name { font-size:19px; letter-spacing:-0.01em; }
+  .vc-card.is-lead .bl-save-btn.vc-save { position:absolute; top:10px; right:10px; width:44px; height:44px; background:rgba(0,0,0,.55); }
+  .vc-card.is-lead .vc-card-time { font-size:var(--fs-12); }
+  .vc-more { min-height:44px; }
+  .vc-empty { margin:16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-card, .vc-col-body, .vc-chip, .vc-nav, .vc-strip-d { transition:none; }
+}

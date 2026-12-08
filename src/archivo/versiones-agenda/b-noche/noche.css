@@ -1,0 +1,236 @@
+/* Versión B · Noche a noche — todas las clases con prefijo vb-. */
+
+.vb-agenda { --vb-pad: 32px; --vb-gap: 20px; padding-bottom: 24px; }
+
+/* ── Filtros: una fila ── */
+.vb-filtros {
+  display: flex; align-items: center; gap: 16px; margin: 16px var(--vb-pad) 0;
+  border: 1px solid var(--bl-border); border-radius: var(--bl-radius, 14px); background: var(--bl-surface);
+  min-height: 56px; padding-left: 8px;
+}
+.vb-filtros > .bl-filters, .vb-filtros .vb-genero { flex: none; margin: 0; border: 0; padding: 0 8px; }
+.vb-filtros-where { display: flex; align-self: stretch; position: relative; }
+.vb-filtros-where::before, .vb-filtros > .vb-search::before {
+  content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: var(--bl-border);
+}
+.vb-filtros .bl-ctrl-seg { padding: 8px 20px; }
+.vb-filtros > .vb-search { flex: 1; align-self: stretch; }
+.vb-filtros-m { padding: 6px; gap: 8px; min-height: 0; }
+.vb-filtros-m > .vb-search::before { display: none; }
+.vb-filtros-m > .vb-search { order: 0; border: 0 !important; }
+.vb-filtros-m > .vb-filtros-btn { order: 1; }
+/* En el sheet, el género con aire y su rótulo. */
+.bl-sheet .vb-genero { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0 16px; border: 0; }
+.bl-sheet .vb-genero button { min-height: 44px; padding: 0 16px; border: 1px solid var(--bl-border); border-radius: 999px; }
+.vb-filtros-m .bl-ctrl-seg { padding: 0 8px 0 12px; }
+.vb-filtros-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  font: 600 var(--fs-11) var(--font-mono); letter-spacing: var(--tr-16, .16em); text-transform: uppercase;
+  color: var(--bl-text); background: var(--bl-subtle); border: 1px solid var(--bl-border); border-radius: 999px; cursor: pointer;
+}
+.vb-filtros-btn.has-filters { border-color: var(--bl-accent-bass); color: var(--bl-accent-bass); }
+.vb-filtros-btn:focus-visible { outline: 2px solid var(--bl-accent-bass); outline-offset: 2px; }
+
+/* ── La tira de noches ── */
+.vb-strip-wrap {
+  position: sticky; top: 0; z-index: 897; margin: 16px 0 0; padding: 0 40px;
+  background: var(--bl-glass-light); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--bl-border-sub); border-bottom: 1px solid var(--bl-border-sub);
+}
+.vb-strip {
+  display: flex; align-items: stretch; gap: 6px; padding: 10px 0; overflow-x: auto;
+  scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.vb-strip::-webkit-scrollbar { display: none; }
+.vb-strip-mes { display: flex; align-items: stretch; gap: 6px; }
+.vb-strip-mes-l {
+  align-self: center; writing-mode: vertical-rl; transform: rotate(180deg);
+  font: 600 var(--fs-10) var(--font-mono); letter-spacing: .2em; color: var(--bl-accent-bass); padding: 0 6px 0 10px;
+  border-left: 1px solid var(--bl-border-sub);
+}
+.vb-tab {
+  flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+  min-width: 84px; min-height: 64px; padding: 8px 12px; text-align: left; cursor: pointer;
+  color: var(--bl-text-sec); background: transparent; border: 1px solid transparent; border-radius: 12px;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.vb-tab:hover:not(:disabled):not(.is-on):not(.is-finde-on) { background: var(--bl-subtle-hover); color: var(--bl-text); }
+.vb-tab:focus-visible { outline: 2px solid var(--bl-accent-bass); outline-offset: -2px; }
+.vb-tab-dia { font: 600 var(--fs-10) var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--bl-text-ter); }
+.vb-tab-num { font: 600 22px/1 var(--font-sans); letter-spacing: -.02em; color: var(--bl-title); }
+.vb-tab-n { font: 500 var(--fs-11) var(--font-mono); letter-spacing: .02em; color: var(--bl-accent-bass); white-space: nowrap; }
+.vb-tab.is-on { background: var(--bl-accent-bass); border-color: var(--bl-accent-bass); }
+.vb-tab.is-on .vb-tab-dia, .vb-tab.is-on .vb-tab-num, .vb-tab.is-on .vb-tab-n { color: #120d0a; }
+.vb-tab.is-finde { border-color: color-mix(in srgb, var(--bl-accent-bass) 55%, transparent); background: color-mix(in srgb, var(--bl-accent-bass) 10%, transparent); }
+.vb-tab.is-vacia { cursor: default; opacity: .38; min-width: 56px; }
+.vb-tab.is-vacia .vb-tab-n { color: var(--bl-text-ter); }
+.vb-tab-finde { border-color: var(--bl-border); margin-right: 6px; }
+.vb-tab-finde .vb-tab-num { font-size: 18px; padding: 2px 0; }
+.vb-tab-finde.is-finde-on { background: var(--bl-accent-bass); border-color: var(--bl-accent-bass); }
+.vb-tab-finde.is-finde-on * { color: #120d0a !important; }
+.vb-strip-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 44px; z-index: 2;
+  display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; cursor: pointer;
+  color: var(--bl-text-sec); background: transparent; border: 0; border-radius: 8px;
+}
+.vb-strip-arrow:hover { color: var(--bl-text); background: var(--bl-subtle-hover); }
+.vb-strip-arrow.is-prev { left: 4px; }
+.vb-strip-arrow.is-next { right: 4px; }
+
+.vb-mi-agenda { margin: 12px var(--vb-pad) 0; display: flex; }
+
+/* ── Chips ── */
+.vb-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; cursor: pointer;
+  font: 600 var(--fs-10) var(--font-mono); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--bl-text-sec); background: transparent; border: 1px solid var(--bl-border); border-radius: 999px;
+}
+.vb-chip:hover { color: var(--bl-text); border-color: var(--bl-text-ter); }
+.vb-chip.on { color: var(--bl-accent-bass); border-color: var(--bl-accent-bass); }
+.vb-chip:focus-visible { outline: 2px solid var(--bl-accent-bass); outline-offset: 2px; }
+
+/* ── La noche ── */
+.vb-noches { position: relative; padding: 0 var(--vb-pad); }
+.vb-noche { padding-top: 40px; }
+.vb-noche + .vb-noche { margin-top: 24px; border-top: 1px solid var(--bl-border-sub); }
+.vb-noche-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+.vb-ante, .vb-label {
+  font: 600 var(--fs-11) var(--font-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--bl-accent-bass);
+}
+.vb-titulo {
+  margin: 0; font: 600 clamp(32px, 4.4vw, 56px)/1.02 var(--font-sans); letter-spacing: -.035em; color: var(--bl-title);
+}
+.vb-titulo-chico { font-size: clamp(24px, 3vw, 34px); margin-bottom: 20px; display: flex; flex-direction: column; gap: 6px; }
+.vb-resumen { margin: 0; font: 500 var(--fs-13) var(--font-mono); letter-spacing: .04em; color: var(--bl-text-sec); }
+
+/* La destacada */
+.vb-lead {
+  position: relative; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px; align-items: center;
+  padding: 20px; margin-bottom: 36px; border: 1px solid var(--bl-border-sub); border-radius: 20px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--bl-accent-bass) 9%, transparent), transparent 60%), var(--bl-subtle-bg);
+}
+.vb-lead-fly, .vb-card-fly { position: relative; overflow: hidden; border-radius: 12px; background: var(--bl-surface); }
+.vb-lead-fly { aspect-ratio: 4 / 5; }
+.vb-card-fly { aspect-ratio: 4 / 5; }
+.vb-lead-fly .bl-thumb, .vb-card-fly .bl-thumb {
+  position: absolute; inset: 0; width: 100%; height: 100%; flex: none; border-radius: 0;
+}
+.vb-lead-fly .bl-thumb-img, .vb-card-fly .bl-thumb-img { object-position: center; }
+.vb-lead-body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding-right: 48px; }
+.vb-lead-hora { font: 600 var(--fs-14) var(--font-mono); letter-spacing: .06em; color: var(--bl-text); }
+.vb-lead-name { margin: 0; font: 600 clamp(26px, 3vw, 40px)/1.08 var(--font-sans); letter-spacing: -.03em; color: var(--bl-title); overflow-wrap: anywhere; }
+.vb-lead-lineup { margin: 0; font: 500 var(--fs-16)/1.5 var(--font-sans); color: var(--bl-text-sec); }
+.vb-lead-lugar { margin: 0; font: 500 var(--fs-12) var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--bl-text-ter); }
+.vb-lead-pie { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.vb-lead-cta { font: 600 var(--fs-11) var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--bl-accent-bass); }
+.vb-badge {
+  font: 600 var(--fs-10) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--bl-text-sec);
+  padding: 5px 10px; border: 1px solid var(--bl-border); border-radius: 999px;
+}
+
+/* Botón estirado: la tarjeta entera abre el modal; guardar queda arriba. */
+.vb-open { position: absolute; inset: 0; z-index: 1; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
+.vb-open:focus-visible { outline: 2px solid var(--bl-accent-bass); outline-offset: 3px; }
+.vb-save.bl-save-btn { position: absolute; z-index: 3; top: 10px; right: 10px; width: 44px; height: 44px; background: rgba(0, 0, 0, .55); color: #f0ede6; backdrop-filter: blur(6px); }
+.vb-save.bl-save-btn.on { color: var(--bl-accent-bass); }
+.vb-lead .vb-save.bl-save-btn { top: 20px; right: 20px; background: var(--bl-subtle); color: var(--bl-text-sec); }
+
+.vb-lead:hover .vb-lead-name, .vb-card:hover .vb-card-name { color: var(--bl-accent-bass); }
+.vb-lead:hover .vb-lead-fly .bl-thumb-img, .vb-card:hover .bl-thumb-img { transform: scale(1.025); }
+.vb-lead-fly .bl-thumb-img, .vb-card-fly .bl-thumb-img { transition: transform .5s var(--ease-out-quart, ease); }
+
+/* La grilla de la noche */
+.vb-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 28px var(--vb-gap); }
+.vb-card { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.vb-hora {
+  position: absolute; z-index: 2; left: 10px; top: 10px; padding: 5px 9px; border-radius: 8px;
+  font: 600 var(--fs-12) var(--font-mono); letter-spacing: .04em; color: #f0ede6; background: rgba(0, 0, 0, .66); backdrop-filter: blur(6px);
+}
+.vb-card-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vb-card-name {
+  margin: 0; font: 600 var(--fs-16)/1.25 var(--font-sans); letter-spacing: -.01em; color: var(--bl-title);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color .2s;
+}
+.vb-card-art { margin: 0; font: 500 var(--fs-13)/1.35 var(--font-sans); color: var(--bl-text-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vb-card-lugar { margin: 0; font: 500 var(--fs-11) var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--bl-text-ter); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vb-card-stamp { color: var(--bl-accent-bass); }
+
+/* Ciclos fijos de la noche */
+.vb-fijos { display: flex; flex-direction: column; gap: 10px; margin-top: 36px; }
+
+/* Siguiente noche */
+.vb-siguiente {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; width: 100%;
+  margin: 48px 0 8px; padding: 20px 24px; text-align: left; cursor: pointer;
+  color: var(--bl-text); background: var(--bl-subtle-bg); border: 1px solid var(--bl-border); border-radius: 16px;
+  transition: border-color .2s, background .2s;
+}
+.vb-siguiente:hover { border-color: var(--bl-accent-bass); background: var(--bl-subtle); }
+.vb-siguiente:focus-visible { outline: 2px solid var(--bl-accent-bass); outline-offset: 2px; }
+.vb-siguiente-k { font: 600 var(--fs-10) var(--font-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--bl-accent-bass); }
+.vb-siguiente-v { grid-column: 1; font: 600 var(--fs-18) var(--font-sans); letter-spacing: -.01em; color: var(--bl-title); }
+.vb-siguiente-a { grid-column: 2; grid-row: 1 / span 2; font-size: 28px; color: var(--bl-accent-bass); }
+
+.vb-despues { display: flex; flex-direction: column; gap: 24px; margin: 40px var(--vb-pad) 0; padding-top: 32px; border-top: 1px solid var(--bl-border-sub); }
+
+/* Búsqueda */
+.vb-busqueda-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 14px; margin: 28px var(--vb-pad) 0; }
+.vb-busqueda-n { font: 600 28px var(--font-sans); color: var(--bl-title); }
+.vb-busqueda-t { font: 500 var(--fs-12) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--bl-text-sec); }
+.vb-noche-busqueda { padding: 32px var(--vb-pad) 0; }
+
+.vb-vacio { padding: 64px var(--vb-pad); text-align: center; font: 500 var(--fs-16) var(--font-sans); color: var(--bl-text-sec); }
+
+/* Swipe */
+.vb-swipe-pista {
+  position: absolute; z-index: 5; top: 44px; padding: 8px 14px; border-radius: 999px; pointer-events: none;
+  font: 600 var(--fs-11) var(--font-mono); letter-spacing: .14em; color: var(--bl-text-sec);
+  background: var(--bl-glass); border: 1px solid var(--bl-border); transition: color .15s, border-color .15s;
+}
+.vb-swipe-pista:empty { display: none; }
+.vb-swipe-pista.is-next { right: 12px; }
+.vb-swipe-pista.is-prev { left: 12px; }
+.vb-swipe-pista.is-listo { color: #120d0a; background: var(--bl-accent-bass); border-color: var(--bl-accent-bass); }
+
+/* Entrada de la noche */
+.vb-in { animation: vb-fade .35s var(--ease-out-quart, ease) both; }
+.vb-in-next { animation: vb-next .4s var(--ease-out-expo, ease) both; }
+.vb-in-prev { animation: vb-prev .4s var(--ease-out-expo, ease) both; }
+@keyframes vb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vb-next { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes vb-prev { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-in, .vb-in-next, .vb-in-prev { animation: none; }
+  .vb-lead-fly .bl-thumb-img, .vb-card-fly .bl-thumb-img { transition: none; }
+  .vb-strip { scroll-behavior: auto; }
+}
+
+/* ── Mobile ── */
+@media (max-width: 768px) {
+  .vb-agenda { --vb-pad: 16px; --vb-gap: 12px; }
+  .vb-filtros { margin-top: 12px; }
+  .vb-strip-wrap { top: 0; padding: 0; margin-top: 12px; }
+  .vb-strip { padding: 8px 12px; gap: 4px; scroll-padding-inline: 12px; }
+  .vb-strip-mes { gap: 4px; }
+  .vb-strip-arrow { display: none; }
+  .vb-tab { min-width: 72px; min-height: 60px; padding: 6px 10px; }
+  .vb-tab.is-vacia { min-width: 48px; }
+  .vb-tab-num { font-size: 20px; }
+  .vb-noche { padding-top: 28px; }
+  .vb-noche-head { margin-bottom: 20px; }
+  .vb-titulo { font-size: 34px; }
+  .vb-lead-fly { aspect-ratio: 1 / 1; }
+  .vb-lead { grid-template-columns: 1fr; gap: 16px; padding: 12px; margin-bottom: 28px; border-radius: 18px; }
+  .vb-lead-body { padding: 0 4px 6px; gap: 8px; }
+  .vb-lead-name { font-size: 26px; }
+  .vb-lead-lineup { font-size: var(--fs-14); }
+  .vb-lead .vb-save.bl-save-btn { top: 22px; right: 22px; background: rgba(0, 0, 0, .55); color: #f0ede6; }
+  .vb-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px var(--vb-gap); }
+  .vb-card-name { font-size: var(--fs-14); }
+  .vb-card-art { font-size: var(--fs-12); }
+  .vb-hora { font-size: var(--fs-11); left: 8px; top: 8px; padding: 4px 7px; }
+  .vb-save.bl-save-btn { top: 4px; right: 4px; }
+  .vb-siguiente { margin-top: 36px; padding: 16px 18px; }
+  .vb-siguiente-v { font-size: var(--fs-16); }
+}

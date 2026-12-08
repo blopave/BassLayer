@@ -28,6 +28,13 @@
   .bar button:hover { color:var(--ink); border-color:var(--soft); }
   .bar button.on { color:#06131a; background:var(--acc); border-color:var(--acc); }
   .bar .reload { margin-left:auto; }
+  .bar select.ver {
+    appearance:none; font:inherit; font-size:.68rem; letter-spacing:.06em; cursor:pointer; font-weight:600;
+    color:#06131a; background:#C49070; border:1px solid #C49070; border-radius:999px; padding:.42rem .9rem; min-width:16rem; font-size:.74rem;
+  }
+  .bar .lbl { font-size:.6rem; letter-spacing:.16em; text-transform:uppercase; color:var(--soft); }
+  .bar select.pag { appearance:none; font:inherit; font-size:.68rem; cursor:pointer; color:var(--ink); background:transparent; border:1px solid var(--hair); border-radius:999px; padding:.42rem .9rem; }
+  .bar select.pag option, .bar select.ver option { background:var(--panel); color:var(--ink); font-weight:400; }
   .bar .hint { color:var(--soft); font-size:.6rem; letter-spacing:.08em; opacity:.7; }
 
   /* Escenario: ambas columnas centradas, ambos marcos COMPLETOS dentro de la ventana */
@@ -48,16 +55,24 @@
 <body>
   <div class="bar">
     <span class="title"><b>BassLayer</b> · mobile + desktop</span>
-    <button type="button" data-href="/">Home</button>
-    <button type="button" data-href="/?view=layer">Layer</button>
-    <button type="button" data-href="/eventos/hoy">Agenda</button>
-    <span class="hint">· app:</span>
-    <button type="button" data-href="/eventos/este-finde?prueba=invitar">Invitación</button>
-    <button type="button" data-href="/eventos/este-finde?prueba=iphone">iPhone</button>
-    <button type="button" data-href="/eventos/este-finde?prueba=app">App instalada</button>
-    <button type="button" data-href="/offline.html">Sin conexión</button>
+    <!-- Diseño: las versiones en prueba (src/versiones/<slug>) se suman solas al crear la carpeta. -->
+    <label class="lbl" for="ver">Diseño</label>
+    <select id="ver" class="ver" title="Diseño del sitio (en los dos marcos)">
+      <option value="original">Original · el de producción</option>
+    </select>
+    <label class="lbl" for="pag">Página</label>
+    <select id="pag" class="pag" title="Qué página mostrar">
+      <option value="/">Home</option>
+      <option value="/agenda">Agenda</option>
+      <option value="/eventos/hoy">Agenda · Hoy</option>
+      <option value="/eventos/este-finde">Agenda · Este finde</option>
+      <option value="/?view=layer">Layer</option>
+      <option value="/eventos/este-finde?prueba=invitar">App · invitación</option>
+      <option value="/eventos/este-finde?prueba=iphone">App · iPhone</option>
+      <option value="/eventos/este-finde?prueba=app">App instalada</option>
+      <option value="/offline.html">Sin conexión</option>
+    </select>
     <button type="button" class="reload" data-reload>↻ recargar</button>
-    <span class="hint">HMR de Vite refresca solo</span>
   </div>
 
   <div class="stage">
@@ -71,19 +86,28 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
     // Herramienta de trabajo (solo dev): el sitio en MOBILE y DESKTOP lado a lado,
     // en vivo, en UNA sola ventana, con AMBOS marcos completos (escalados para
     // entrar enteros midiendo el espacio real). Técnica portada del /ver de blopa.
     const ORIGIN = location.origin; // vite sirve preview.html en :3000
     const MW = 390, MH = 844, DW = 1440, DH = 900;
-    let current = new URLSearchParams(location.search).get('u') || '/?view=layer';
+    let current = new URLSearchParams(location.search).get('u') || '/';
+    const pag = document.getElementById('pag');
+    // Versión: ?v= viaja a los dos marcos (App la lee solo en desarrollo).
+    const ver = document.getElementById('ver');
+    const { VERSIONES } = await import('/src/versiones/registro.js');
+    for (const v of VERSIONES) {
+      const o = document.createElement('option'); o.value = v.slug; o.textContent = v.label; ver.append(o);
+    }
+    ver.value = new URLSearchParams(location.search).get('v') || 'original';
+    if (!ver.value) ver.value = 'original';
+    const conVersion = (href) => ORIGIN + href + (href.includes('?') ? '&' : '?') + 'v=' + ver.value;
 
     const mFrame = document.querySelector('[data-frame="mobile"]');
     const dFrame = document.querySelector('[data-frame="desktop"]');
     const mScreen = document.querySelector('[data-screen="mobile"]');
     const dScreen = document.querySelector('[data-screen="desktop"]');
-    const btns = Array.from(document.querySelectorAll('.bar button[data-href]'));
 
     // tamaño real del iframe; el .screen se escala para contenerlo
     mFrame.style.width = MW + 'px'; mFrame.style.height = MH + 'px';
@@ -116,14 +140,16 @@
 
     function load(href) {
       current = href;
-      const url = ORIGIN + href;
+      const url = conVersion(href);
       mFrame.src = url; dFrame.src = url;
-      btns.forEach((b) => b.classList.toggle('on', b.dataset.href === href));
-      const u = new URL(location.href); u.searchParams.set('u', href); history.replaceState({}, '', u);
+      if ([...pag.options].some((o) => o.value === href)) pag.value = href;
+      const u = new URL(location.href); u.searchParams.set('u', href); u.searchParams.set('v', ver.value); history.replaceState({}, '', u);
     }
 
-    btns.forEach((b) => b.addEventListener('click', () => load(b.dataset.href)));
-    document.querySelector('[data-reload]').addEventListener('click', () => { const u = ORIGIN + current; mFrame.src = u; dFrame.src = u; });
+    pag.addEventListener('change', () => load(pag.value));
+    document.querySelector('[data-reload]').addEventListener('click', () => load(current));
+    // Cada diseño arranca SIEMPRE desde el home (Pablo, dic 2026).
+    ver.addEventListener('change', () => load('/'));
     addEventListener('resize', fit);
     new ResizeObserver(fit).observe(document.documentElement);
     load(current); fit();

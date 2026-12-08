@@ -1,0 +1,328 @@
+/* Versión D · Afiche — la Agenda como muro de afiches (solo desarrollo).
+   Todas las clases con prefijo vd-. */
+
+.vd-agenda {
+  --vd-pad: 32px;
+  --vd-gap: 20px;
+  padding: 0 var(--vd-pad) calc(150px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Apertura: cuántas hay y qué filtra ─────────────────────────── */
+.vd-head {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px;
+  padding: 28px 0 0;
+}
+.vd-head-n {
+  font-family: var(--font-sans); font-weight: 700; font-size: 34px; line-height: 1;
+  letter-spacing: -0.03em; color: var(--bl-title); font-variant-numeric: tabular-nums;
+}
+.vd-head-ctx {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--bl-text-sec);
+}
+.vd-head-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.vd-chip {
+  appearance: none; display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--bl-accent-bass) 55%, transparent);
+  background: transparent; color: var(--bl-accent-bass); cursor: pointer;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  transition: background .2s, color .2s;
+}
+.vd-chip:hover { background: color-mix(in srgb, var(--bl-accent-bass) 14%, transparent); }
+.vd-chip-saved { border-color: var(--bl-border); color: var(--bl-text-sec); }
+.vd-chip-saved.is-on { border-color: var(--bl-saved); color: var(--bl-saved); }
+.vd-chip:focus-visible, .vd-dock-btn:focus-visible, .vd-dock-filt:focus-visible,
+.vd-sheet-opt:focus-visible, .vd-sheet-apply:focus-visible, .vd-sheet-clear:focus-visible,
+.vd-ciclo:focus-visible { outline: 2px solid var(--bl-accent-bass); outline-offset: 2px; }
+
+/* ── Día: titular gigante ───────────────────────────────────────── */
+.vd-dia { position: relative; container-type: inline-size; padding-top: 8px; }
+.vd-dia + .vd-dia { margin-top: clamp(56px, 8vw, 120px); }
+.vd-dia-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  margin: 18px 0 22px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--bl-border-sub);
+}
+.vd-dia-big {
+  font-family: var(--font-sans); font-weight: 800; text-transform: uppercase;
+  /* El ancho manda: el titular ocupa la línea sin desbordar ("MIÉRCOLES 10" y "HOY 8"). */
+  font-size: clamp(44px, calc(100cqw / (var(--len) * 0.7)), 156px);
+  line-height: .8; letter-spacing: -0.045em; color: var(--bl-title);
+  white-space: nowrap; margin-left: -0.04em;
+}
+.vd-dia-num { color: var(--bl-accent-bass); }
+.vd-dia-meta {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--bl-text-sec); padding-bottom: .3em;
+}
+.vd-dia-n { color: var(--bl-accent-bass); }
+
+/* La versión reducida, fija arriba mientras dura ese día. */
+.vd-dia-pin { position: sticky; top: 0; height: 0; z-index: 30; }
+.vd-dia-pin-in {
+  position: absolute; top: 0; left: calc(var(--vd-pad) * -1); right: calc(var(--vd-pad) * -1);
+  height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 var(--vd-pad);
+  background: var(--bl-glass-light); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--bl-border-sub);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+  opacity: 0; transform: translateY(-6px); pointer-events: none;
+  transition: opacity .25s, transform .35s var(--ease-out-expo);
+}
+.vd-dia-pin.is-on .vd-dia-pin-in { opacity: 1; transform: none; }
+.vd-dia-pin-l { font-family: var(--font-sans); font-weight: 800; font-size: 15px; letter-spacing: -0.01em; color: var(--bl-title); }
+.vd-dia-pin-d { color: var(--bl-accent-bass); }
+.vd-dia-pin-n { margin-left: auto; color: var(--bl-text-sec); }
+
+/* ── Muro ───────────────────────────────────────────────────────── */
+.vd-muro { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--vd-gap); align-items: start; }
+.vd-col { display: flex; flex-direction: column; gap: var(--vd-gap); min-width: 0; }
+.vd-lead { margin-bottom: var(--vd-gap); }
+
+.vd-afiche { position: relative; min-width: 0; }
+.vd-flyer {
+  position: relative; overflow: hidden; border-radius: 6px; background: var(--bl-surface);
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px -22px rgba(0,0,0,.8);
+  transition: transform .5s var(--ease-out-expo), box-shadow .5s var(--ease-out-expo);
+}
+.vd-flyer img { display: block; width: 100%; height: auto; min-height: 120px; opacity: 0; transition: opacity .5s; }
+.vd-flyer.is-ready img { opacity: 1; min-height: 0; }
+/* Sin flyer: el póster de la casa, en formato afiche. */
+.vd-flyer-poster { aspect-ratio: 4 / 5; }
+.vd-flyer-poster .bl-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+
+.vd-open {
+  position: absolute; inset: 0; z-index: 2; appearance: none; border: 0; padding: 0; margin: 0;
+  background: transparent; cursor: pointer; border-radius: 6px;
+}
+.vd-open:focus-visible { outline: 2px solid var(--bl-accent-bass); outline-offset: 3px; }
+.vd-afiche .vd-save { position: absolute; top: 8px; right: 8px; z-index: 3; }
+
+.vd-info { padding: 10px 2px 0; }
+.vd-info-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.vd-time {
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; color: var(--bl-accent-bass);
+  font-variant-numeric: tabular-nums;
+}
+.vd-tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--bl-text-sec); border: 1px solid var(--bl-border); border-radius: 999px; padding: 2px 8px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%;
+}
+.vd-name {
+  margin: 0; font-family: var(--font-sans); font-weight: 650; font-size: 15px; line-height: 1.22;
+  letter-spacing: -0.01em; color: var(--bl-title);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.vd-venue { margin: 4px 0 0; font-size: 13px; color: var(--bl-text-sec); }
+.vd-lineup {
+  margin: 6px 0 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--bl-text-ter);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Desktop con mouse: el afiche solo; la info sube al pasar o al enfocar.
+   La hora queda siempre a la vista, como en una cartelera. */
+@media (hover: hover) and (pointer: fine) {
+  .vd-afiche:not(.vd-ciclo) .vd-info {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 46px 16px 16px;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(to top, rgba(8,8,8,.96) 0%, rgba(8,8,8,.88) 55%, rgba(8,8,8,0) 100%);
+    opacity: 0; transform: translateY(8px);
+    transition: opacity .3s, transform .45s var(--ease-out-expo);
+    pointer-events: none;
+  }
+  .vd-afiche:not(.vd-ciclo) .vd-name { color: #F0EDE6; }
+  .vd-afiche:not(.vd-ciclo) .vd-venue { color: rgba(240,237,230,.72); }
+  .vd-afiche:not(.vd-ciclo) .vd-lineup { color: rgba(240,237,230,.55); }
+  .vd-afiche:not(.vd-ciclo) .vd-tag { color: rgba(240,237,230,.7); border-color: rgba(240,237,230,.25); }
+  .vd-afiche:hover .vd-info, .vd-afiche:focus-within .vd-info { opacity: 1; transform: none; }
+  .vd-afiche:hover .vd-flyer, .vd-afiche:focus-within .vd-flyer {
+    transform: translateY(-4px); box-shadow: 0 26px 50px -20px rgba(0,0,0,.9);
+  }
+  .vd-afiche:hover .vd-info, .vd-afiche:focus-within .vd-info { transform: translateY(-4px); }
+  /* La hora queda siempre a la vista en la esquina del afiche, como en una cartelera. */
+  .vd-afiche .vd-time-chip { display: block; }
+  .vd-afiche:not(.vd-ciclo) .vd-info .vd-time { display: none; }
+  .vd-afiche:hover .vd-time-chip, .vd-afiche:focus-within .vd-time-chip { transform: translateY(-4px); }
+  .vd-afiche .vd-save { opacity: 0; transition: opacity .25s; }
+  .vd-afiche:hover .vd-save, .vd-afiche:focus-within .vd-save, .vd-afiche .vd-save.on { opacity: 1; }
+}
+.vd-time-chip {
+  display: none; position: absolute; top: 10px; left: 10px; z-index: 1; pointer-events: none;
+  padding: 5px 9px; border-radius: 6px; background: rgba(8,8,8,.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; color: #F0EDE6; font-variant-numeric: tabular-nums;
+  transition: transform .5s var(--ease-out-expo);
+}
+
+/* ── Ciclo fijo: tarjeta tipográfica ───────────────────────────── */
+.vd-ciclo {
+  display: flex; flex-direction: column; gap: 10px; min-height: 220px; padding: 20px 18px 18px;
+  border: 1px dashed color-mix(in srgb, var(--bl-accent-bass) 50%, transparent); border-radius: 6px;
+  text-decoration: none; color: inherit;
+  background: repeating-linear-gradient(-45deg, transparent 0 10px, rgba(196,144,112,.035) 10px 11px);
+  transition: border-color .25s, background-color .25s;
+}
+.vd-ciclo:hover { border-color: var(--bl-accent-bass); background-color: rgba(196,144,112,.04); }
+.vd-ciclo-k { font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--bl-accent-bass); }
+.vd-ciclo-name {
+  margin-top: auto; font-family: var(--font-sans); font-weight: 800; font-size: clamp(22px, 2.2vw, 30px);
+  line-height: .98; letter-spacing: -0.03em; text-transform: uppercase; color: var(--bl-title);
+}
+.vd-ciclo-meta { font-size: 13px; color: var(--bl-text-sec); line-height: 1.4; }
+.vd-ciclo-go { position: absolute; top: 16px; right: 16px; color: var(--bl-text-sec); font-size: 15px; }
+
+/* ── Aparición ──────────────────────────────────────────────────── */
+.vd-in { opacity: 0; transform: translateY(18px); }
+.vd-in.is-in {
+  opacity: 1; transform: none;
+  transition: opacity .7s var(--ease-out-quart), transform .9s var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 55ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd-in, .vd-in.is-in { opacity: 1; transform: none; transition: none; }
+  .vd-flyer, .vd-info, .vd-dia-pin-in { transition: none !important; }
+  .vd-afiche:hover .vd-flyer { transform: none; }
+}
+
+/* ── Cierre: lo que no es de un día ─────────────────────────────── */
+.vd-cierre { margin-top: clamp(64px, 9vw, 128px); padding-top: 28px; border-top: 1px solid var(--bl-border-sub); }
+.vd-empty {
+  padding: 64px 0; font-family: var(--font-mono); font-size: 13px; letter-spacing: .04em;
+  color: var(--bl-text-sec); line-height: 1.6;
+}
+
+/* ── Dock ───────────────────────────────────────────────────────── */
+.vd-dock {
+  position: fixed; z-index: 9600; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px) + 12px);
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; padding: 6px;
+  border-radius: 999px; border: 1px solid var(--bl-border);
+  background: var(--bl-glass); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 20px 50px -18px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.05) inset;
+  animation: vd-dock-in .6s var(--ease-out-expo) both;
+}
+.vd-dock.is-under { opacity: 0; pointer-events: none; }
+@keyframes vd-dock-in { from { opacity: 0; transform: translate(-50%, 16px); } }
+.vd-dock-when { display: flex; align-items: center; gap: 2px; }
+.vd-dock-btn {
+  appearance: none; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--bl-text-sec);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  white-space: nowrap; transition: color .2s, background .2s;
+}
+.vd-dock-btn:hover { color: var(--bl-text); background: var(--bl-subtle-hover); }
+.vd-dock-btn.is-on { background: var(--bl-accent-bass); color: #140d08; font-weight: 600; }
+.vd-dock-search {
+  display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; width: 240px;
+  border-left: 1px solid var(--bl-border-sub); margin-left: 4px; color: var(--bl-text-sec);
+}
+.vd-dock-search input {
+  flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--bl-text); outline: none;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em;
+}
+.vd-dock-search input::placeholder { color: var(--bl-text-ter); }
+.vd-dock-search:focus-within { color: var(--bl-accent-bass); }
+.vd-dock-filt {
+  position: relative; appearance: none; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 999px; cursor: pointer;
+  display: grid; place-items: center; border: 1px solid var(--bl-border); background: transparent; color: var(--bl-text-sec);
+  transition: color .2s, border-color .2s;
+}
+.vd-dock-filt:hover, .vd-dock-filt.has { color: var(--bl-accent-bass); border-color: var(--bl-accent-bass); }
+.vd-dock-badge {
+  position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  background: var(--bl-accent-bass); color: #140d08; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  display: grid; place-items: center;
+}
+
+/* ── Sheet de búsqueda y filtros ────────────────────────────────── */
+.vd-sheet-overlay {
+  position: fixed; inset: 0; z-index: 9850; background: var(--bl-overlay);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: vd-fade .25s both;
+}
+@keyframes vd-fade { from { opacity: 0; } }
+.vd-sheet {
+  width: min(520px, 100%); margin-bottom: 96px; padding: 22px 22px 18px;
+  border: 1px solid var(--bl-border); border-radius: 22px; background: var(--bl-section-bg);
+  box-shadow: 0 40px 90px -30px rgba(0,0,0,.9);
+  animation: vd-up .45s var(--ease-out-expo) both;
+}
+@keyframes vd-up { from { transform: translateY(24px); opacity: 0; } }
+.vd-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.vd-sheet-title { margin: 0; font-family: var(--font-sans); font-weight: 700; font-size: 18px; color: var(--bl-title); letter-spacing: -0.01em; }
+.vd-sheet-clear {
+  appearance: none; border: 0; background: transparent; color: var(--bl-accent-bass); cursor: pointer; min-height: 44px; padding: 0 4px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+}
+.vd-sheet-search {
+  display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; margin-bottom: 18px;
+  border: 1px solid var(--bl-border); border-radius: 14px; color: var(--bl-text-sec);
+}
+.vd-sheet-search:focus-within { border-color: var(--bl-accent-bass); color: var(--bl-accent-bass); }
+.vd-sheet-search input {
+  flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--bl-text); outline: none;
+  font-family: var(--font-sans); font-size: 16px;
+}
+.vd-sheet-sec { margin-bottom: 18px; }
+.vd-sheet-k { display: block; margin-bottom: 10px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--bl-text-ter); }
+.vd-sheet-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.vd-sheet-opt {
+  appearance: none; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--bl-border); background: transparent; color: var(--bl-text-sec);
+  font-family: var(--font-sans); font-size: 14px; display: inline-flex; align-items: center; gap: 8px;
+}
+.vd-sheet-opt.is-on { border-color: var(--bl-accent-bass); color: var(--bl-accent-bass); background: rgba(196,144,112,.08); }
+.vd-sheet-opt:disabled { opacity: .35; cursor: default; }
+.vd-sheet-n { font-family: var(--font-mono); font-size: 11px; opacity: .7; }
+/* El "Dónde" del feed original, vestido para el sheet. */
+.vd-sheet-where .bl-ctrl-seg { display: block; padding: 0; border: 0; background: none; }
+.vd-sheet-where .bl-ctrl-k { display: block; margin-bottom: 10px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--bl-text-ter); }
+.vd-sheet-where .bl-ctrl-where { display: flex; flex-wrap: wrap; gap: 8px; }
+.vd-sheet-where .bl-ctrl-select {
+  min-height: 44px; padding: 0 36px 0 16px; border-radius: 999px; border: 1px solid var(--bl-border);
+  background-color: transparent; color: var(--bl-text); font-size: 14px;
+}
+.vd-sheet-apply {
+  appearance: none; width: 100%; height: 52px; margin-top: 6px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--bl-accent-bass); color: #140d08;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+}
+
+/* ── Mobile ─────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .vd-agenda { --vd-pad: 16px; --vd-gap: 14px; }
+  .vd-head { padding-top: 20px; }
+  .vd-head-n { font-size: 28px; }
+  .vd-head-chips { margin-left: 0; width: 100%; }
+  .vd-dia + .vd-dia { margin-top: 56px; }
+  .vd-dia-head { flex-direction: column; align-items: flex-start; gap: 10px; margin: 10px 0 16px; padding-bottom: 12px; }
+  .vd-dia-big { font-size: clamp(40px, calc(100cqw / (var(--len) * 0.66)), 120px); }
+  .vd-dia-meta { flex-direction: row; gap: 14px; padding: 0; }
+  .vd-dia-pin-in { height: 42px; }
+  .vd-name { font-size: 14px; }
+  .vd-lead .vd-name { font-size: 19px; line-height: 1.15; }
+  .vd-lead .vd-info { padding-top: 12px; }
+  .vd-venue { font-size: 12px; }
+  .vd-lineup { display: none; }
+  .vd-lead .vd-lineup { display: -webkit-box; }
+  .vd-flyer { border-radius: 5px; }
+  .vd-ciclo { min-height: 200px; padding: 16px 14px 14px; }
+  .vd-ciclo-name { font-size: 20px; }
+
+  /* El dock ocupa el renglón del pulgar y le deja lugar al "…" de la derecha. */
+  .vd-dock {
+    left: 12px; right: 74px; transform: none; bottom: max(18px, env(safe-area-inset-bottom, 0px) + 10px);
+    padding: 4px; gap: 4px; justify-content: space-between;
+  }
+  @keyframes vd-dock-in { from { opacity: 0; transform: translateY(16px); } }
+  .vd-dock-when { flex: 1; min-width: 0; gap: 0; }
+  .vd-dock-btn { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 4px; font-family: var(--font-sans); font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+  .vd-dock-btn.is-on { font-weight: 650; }
+  .vd-dock-filt { width: 44px; height: 44px; flex-basis: 44px; }
+
+  .vd-sheet-overlay { align-items: flex-end; }
+  .vd-sheet { margin: 0; border-radius: 22px 22px 0 0; border-bottom: 0; padding-bottom: max(18px, env(safe-area-inset-bottom, 0px) + 12px); }
+}
+
+/* Modo día: el panel de la info del hover queda oscuro a propósito (va sobre la imagen). */
+.day-mode .vd-dock-btn.is-on, .day-mode .vd-sheet-apply { color: #fff; }

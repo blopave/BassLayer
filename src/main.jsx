@@ -20,17 +20,22 @@ if (import.meta.env.DEV) aplicarPrueba();
 // /semana es una página aparte (el resumen semanal): su propio chunk, sin el home.
 const Semana = lazyNamed(() => import("./components/Semana"), "Semana");
 
-ReactDOM.createRoot(document.getElementById("root")).render(
+const render = (Raiz) => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>
       <LocaleProvider>
         {/^\/semana\/?$/.test(window.location.pathname)
           ? <Suspense fallback={null}><Semana /></Suspense>
-          : <App />}
+          : <Raiz />}
       </LocaleProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );
+
+// Solo en desarrollo: un diseño en prueba (?v=<slug>, src/versiones) puede
+// reemplazar el sitio entero exportando App. En producción no existe.
+if (import.meta.env.DEV) import("./versiones/cargar.js").then((m) => m.cargarVersion()).then((v) => render(v?.App || App), () => render(App));
+else render(App);
 
 // Register service worker for PWA
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

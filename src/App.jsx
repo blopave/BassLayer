@@ -31,6 +31,7 @@ const EventModal = lazyNamed(() => import("./components/EventModal"), "EventModa
 
 // Atributos del panel fuera de pantalla: sin foco ni presencia en el árbol accesible.
 const HIDDEN_PROPS = { inert: "", "aria-hidden": "true" };
+const NADA = () => null;
 
 // Reloj de Buenos Aires con estado propio: su tick no debe re-renderizar App.
 function BaClock() {
@@ -913,6 +914,16 @@ export default function App() {
   const layerSeen = useRef(activePanel === 1);
   if (activePanel === 1) layerSeen.current = true;
 
+  // Solo en desarrollo: ?v=<slug> cambia la Agenda por una versión en prueba
+  // (src/versiones). En producción esto no existe: se va con el build.
+  const [version, setVersion] = useState(null);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    import("./versiones/cargar.js").then((m) => m.cargarVersion()).then((v) => v && setVersion(v));
+  }, []);
+  const Feed = version?.BassFeed || BassFeed;
+  const Ticker = version && "Ticker" in version ? (version.Ticker || NADA) : LineupTicker;
+
   return (
     <div className={`bl-root${view === "home" ? " view-home" : ""}${dayMode ? " day-mode" : ""}`} data-section={activePanel === 0 ? "bass" : "layer"}>
       <div className="bl-grain" aria-hidden="true" />
@@ -993,8 +1004,8 @@ export default function App() {
           {/* Panel 0: BASS */}
           <div className="bl-swipe-panel" role="tabpanel" aria-label={t("aria.panelBass")} {...panelInert(0)} ref={bassPanelRef} onTouchStart={bassPtr.onTouchStart} onTouchMove={bassPtr.onTouchMove} onTouchEnd={bassPtr.onTouchEnd}>
             <div className="bl-ptr" ref={bassPtrRef}><div className="bl-ptr-inner">{"\u2193"} {t("common.refresh")}</div></div>
-            <LineupTicker events={localEvents} loading={eventsLoading} onSelect={openEvent} />
-            <BassFeed events={events} loading={eventsLoading} error={eventsError} onRetry={loadEvents} filter={eventsFilter} onFilter={setEventsFilterAndUrl} onSelect={openEvent} search={eventsSearch} onSearch={setEventsSearch} onOpenPicker={() => setShowWeekendPicker(true)} onSelectNews={openNews} onSelectFestival={openFestival} presetWhen={presetWhen} presetSection={initialRoute.seccion} onSeccion={(p) => { bassPathRef.current = p; }} />
+            <Ticker events={localEvents} loading={eventsLoading} onSelect={openEvent} />
+            <Feed events={events} loading={eventsLoading} error={eventsError} onRetry={loadEvents} filter={eventsFilter} onFilter={setEventsFilterAndUrl} onSelect={openEvent} search={eventsSearch} onSearch={setEventsSearch} onOpenPicker={() => setShowWeekendPicker(true)} onSelectNews={openNews} onSelectFestival={openFestival} presetWhen={presetWhen} presetSection={initialRoute.seccion} onSeccion={(p) => { bassPathRef.current = p; }} />
           </div>
 
           {/* Panel 1: LAYER */}

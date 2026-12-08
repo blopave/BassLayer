@@ -1,0 +1,245 @@
+/* Diseño 1 · Editorial — revista impresa de la noche porteña.
+   Papel crema, tinta casi negra, el cobre como único acento. Titulares Geist
+   900 apretados; datos en Geist Mono chico; reglas finas como en un diario.
+   Todo bajo html[data-version="e-editorial"] (lo pone cargar.js). */
+
+html[data-version="e-editorial"] {
+  --ve-paper: #F2EDE4;
+  --ve-paper-2: #EAE3D7;
+  --ve-ink: #141210;
+  --ve-ink-2: #4A443C;
+  --ve-ink-3: #7A7166;
+  --ve-rule: rgba(20, 18, 16, 0.16);
+  --ve-rule-strong: #141210;
+  --ve-copper: #9A5E36;
+  --ve-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  background: var(--ve-paper);
+}
+
+/* ── Tokens: el modo día del sitio, llevado a papel ─────────────────────── */
+html[data-version="e-editorial"] .bl-root.day-mode {
+  --bl-bg: var(--ve-paper);
+  --bl-section-bg: var(--ve-paper-2);
+  --bl-surface: #E6DFD2;
+  --bl-surface-alt: #DDD5C6;
+  --bl-border: var(--ve-rule);
+  --bl-border-sub: rgba(20, 18, 16, 0.1);
+  --bl-text: var(--ve-ink);
+  --bl-title: var(--ve-ink);
+  --bl-text-sec: var(--ve-ink-2);
+  --bl-text-ter: var(--ve-ink-3);
+  --bl-text-muted: var(--ve-ink-2);
+  --bl-accent-bass: var(--ve-copper);
+  --bl-accent-layer: #2A5F6B;
+  --bl-glass: rgba(242, 237, 228, 0.94);
+  --bl-glass-light: rgba(242, 237, 228, 0.97);
+  --bl-overlay: rgba(242, 237, 228, 0.8);
+  background: var(--ve-paper);
+  color: var(--ve-ink);
+}
+/* Sin grano ni viñetas ni tintes por mundo: papel parejo. */
+html[data-version="e-editorial"] .bl-grain,
+html[data-version="e-editorial"] .bl-home::after,
+html[data-version="e-editorial"] .bl-swipe-panel::after,
+html[data-version="e-editorial"] .bl-mode-toggle { display: none !important; }
+html[data-version="e-editorial"] .bl-root.day-mode[data-section],
+html[data-version="e-editorial"] .bl-root.day-mode .bl-swipe-panel,
+html[data-version="e-editorial"] .bl-root.day-mode[data-section] .bl-swipe-panel { background: var(--ve-paper) !important; background-image: none !important; }
+html[data-version="e-editorial"] ::selection { background: var(--ve-ink); color: var(--ve-paper); }
+html[data-version="e-editorial"] :focus-visible { outline: 2px solid var(--ve-copper); outline-offset: 3px; }
+
+/* ══ TAPA (home) ══════════════════════════════════════════════════════════ */
+html[data-version="e-editorial"] .bl-home { background: var(--ve-paper); align-items: stretch; justify-content: flex-start; }
+html[data-version="e-editorial"] .bl-home-view.active .bl-home { overflow-y: auto; }
+html[data-version="e-editorial"] .bl-info-bl { display: none; }
+.ve-tapa {
+  width: 100%; max-width: 1360px; margin: 0 auto; padding: clamp(18px, 3vw, 40px) clamp(16px, 3.4vw, 48px) 96px;
+  color: var(--ve-ink); font-family: var(--font-sans);
+}
+.ve-tapa-head { border-bottom: 3px solid var(--ve-rule-strong); padding-bottom: 14px; }
+.ve-tapa-meta {
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  font: 500 11px/1.2 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ve-ink-2);
+  border-top: 1px solid var(--ve-rule-strong); border-bottom: 1px solid var(--ve-rule); padding: 8px 0;
+}
+.ve-tapa-logo {
+  margin: 10px 0 0; font: 900 clamp(64px, 15.2vw, 228px)/.82 var(--font-sans); letter-spacing: -.065em;
+  color: var(--ve-ink); text-transform: none; white-space: nowrap;
+}
+.ve-tapa-logo span { color: var(--ve-copper); }
+.ve-tapa-bajada { margin: 12px 0 0; font: italic 400 clamp(17px, 1.7vw, 24px)/1.3 var(--ve-serif); color: var(--ve-ink-2); }
+
+.ve-tapa-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 28px; margin-top: 26px; }
+.ve-nota { position: relative; }
+.ve-nota-bass { grid-column: 1 / span 8; padding-right: 28px; border-right: 1px solid var(--ve-rule); }
+.ve-nota-layer { grid-column: 9 / span 4; }
+.ve-kicker {
+  font: 600 11px/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--ve-ink-2);
+  padding-bottom: 10px; border-bottom: 1px solid var(--ve-rule-strong); margin-bottom: 16px;
+}
+.ve-kicker span { color: var(--ve-copper); margin-right: .6em; }
+.ve-kicker-s { border-bottom-color: var(--ve-rule); margin-bottom: 8px; }
+.ve-nota-btn {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: end;
+  width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.ve-nota-flyer { aspect-ratio: 4 / 5; overflow: hidden; background: var(--ve-paper-2); box-shadow: 0 1px 0 var(--ve-rule); }
+.ve-nota-flyer > *, .ve-nota-flyer img { width: 100% !important; height: 100% !important; object-fit: cover; display: block; border-radius: 0 !important; }
+.ve-nota-titulo { margin: 0; font: 900 clamp(34px, 4.4vw, 68px)/.92 var(--font-sans); letter-spacing: -.045em; color: var(--ve-ink); text-wrap: balance; }
+.ve-nota-btn:hover .ve-nota-titulo { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.ve-nota-lineup { margin: 14px 0 0; font: italic 400 18px/1.35 var(--ve-serif); color: var(--ve-ink-2); }
+.ve-nota-dato { margin: 12px 0 0; font: 500 12px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ve-copper); }
+.ve-nota-vacia { font: italic 18px var(--ve-serif); color: var(--ve-ink-3); padding: 40px 0; }
+
+.ve-sumario { margin-top: 26px; border-top: 1px solid var(--ve-rule-strong); padding-top: 10px; }
+.ve-sumario-k { font: 600 11px/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--ve-ink-2); margin-bottom: 8px; }
+.ve-sumario ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+.ve-sumario li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 8px 0; border-right: 1px solid var(--ve-rule); }
+.ve-sumario li + li { padding-left: 10px; }
+.ve-sumario li:last-child { border-right: 0; }
+.ve-sumario-nom { font: 500 11px/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ve-ink-2); }
+.ve-sumario-dot { display: none; }
+.ve-sumario-n { font: 900 34px/1 var(--font-sans); letter-spacing: -.04em; color: var(--ve-ink); font-variant-numeric: tabular-nums; }
+.ve-sumario li.is-vacio .ve-sumario-n { color: var(--ve-ink-3); opacity: .5; }
+
+.ve-cta {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 22px; padding: 0 22px;
+  border: 2px solid var(--ve-ink); background: var(--ve-ink); color: var(--ve-paper); border-radius: 0;
+  font: 600 12px/1 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.ve-cta:hover { background: var(--ve-copper); border-color: var(--ve-copper); }
+.ve-cta-layer { background: transparent; color: var(--ve-ink); }
+.ve-cta-layer:hover { background: var(--ve-ink); color: var(--ve-paper); border-color: var(--ve-ink); }
+
+.ve-btc { padding-bottom: 16px; border-bottom: 1px solid var(--ve-rule); }
+.ve-btc-k { font: italic 400 20px/1 var(--ve-serif); color: var(--ve-ink-2); }
+.ve-btc-v { font: 900 clamp(44px, 4.6vw, 72px)/1 var(--font-sans); letter-spacing: -.05em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.ve-btc-c { font: 500 12px/1 var(--font-mono); letter-spacing: .1em; color: #2A7148; margin-top: 8px; }
+.ve-btc-c.is-down, .ve-precios .is-down { color: #B23A3A; }
+.ve-precios { list-style: none; margin: 0; padding: 0; }
+.ve-precios li { display: grid; grid-template-columns: 1fr auto 70px; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ve-rule); font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.ve-precios li span:last-child { text-align: right; color: #2A7148; }
+.ve-titular { margin-top: 22px; }
+.ve-titular p { margin: 0; font: 700 24px/1.15 var(--font-sans); letter-spacing: -.02em; text-wrap: balance; }
+
+@media (max-width: 900px) {
+  .ve-tapa-grid { display: block; }
+  .ve-nota-bass { padding-right: 0; border-right: 0; }
+  .ve-nota-layer { margin-top: 40px; padding-top: 4px; border-top: 3px solid var(--ve-rule-strong); }
+  .ve-nota-btn { grid-template-columns: 1fr; gap: 16px; }
+  .ve-sumario ol { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 6px; }
+  .ve-sumario li:nth-child(4) { border-right: 0; }
+  .ve-sumario li:nth-child(5) { padding-left: 0; }
+  .ve-sumario-n { font-size: 28px; }
+  .ve-tapa-meta span:nth-child(3) { display: none; }
+  .ve-cta { width: 100%; justify-content: space-between; }
+}
+
+/* ══ SECCIONES: mancheta + cabezal ═══════════════════════════════════════ */
+.ve-mancheta {
+  display: flex; justify-content: space-between; gap: 12px; align-items: center;
+  padding: 8px clamp(16px, 3vw, 40px); background: var(--ve-ink); color: var(--ve-paper);
+  font: 500 10.5px/1.2 var(--font-mono); letter-spacing: .16em; text-transform: uppercase;
+  position: relative; z-index: 6;
+}
+.ve-mancheta-n { color: #E0B48F; }
+@media (max-width: 600px) { .ve-mancheta-ciudad { display: none; } }
+
+/* El encabezado Bass / Layer: el nombre de la revista partido en dos secciones. */
+html[data-version="e-editorial"] .bl-header {
+  background: var(--ve-paper) !important; border-bottom: 3px solid var(--ve-rule-strong) !important;
+  backdrop-filter: none !important;
+}
+html[data-version="e-editorial"] .bl-header-world-name {
+  font-family: var(--font-sans) !important; font-weight: 900 !important; letter-spacing: -.055em !important;
+  text-transform: none !important; color: var(--ve-ink-3) !important;
+}
+html[data-version="e-editorial"] .bl-header-half.is-active .bl-header-world-name { color: var(--ve-ink) !important; }
+html[data-version="e-editorial"] .bl-header-half-bass.is-active .bl-header-world-name { color: var(--ve-copper) !important; }
+html[data-version="e-editorial"] .bl-tab-eq, html[data-version="e-editorial"] .bl-tab-cursor { display: none !important; }
+html[data-version="e-editorial"] .bl-scroll-progress { background: var(--ve-copper) !important; height: 3px !important; }
+
+/* Pestañas de sección de Bass (Agenda · Noticias · Festivales): índice de revista. */
+html[data-version="e-editorial"] .bl-bass-sections { border-bottom: 1px solid var(--ve-rule-strong); background: var(--ve-paper); }
+html[data-version="e-editorial"] .bl-bass-section-btn { font-family: var(--font-mono) !important; font-size: 12px !important; letter-spacing: .16em; text-transform: uppercase; color: var(--ve-ink-3) !important; border-radius: 0 !important; }
+html[data-version="e-editorial"] .bl-bass-section-btn.active { color: var(--ve-ink) !important; background: none !important; box-shadow: inset 0 -3px 0 var(--ve-copper); }
+html[data-version="e-editorial"] .bl-bass-section-btn.active::before { display: none !important; }
+html[data-version="e-editorial"] .bl-layer-back { border-radius: 0 !important; border-color: var(--ve-rule-strong) !important; color: var(--ve-ink) !important; background: transparent !important; }
+
+/* Botones, chips y campos: rectos, de imprenta. */
+html[data-version="e-editorial"] .bl-root button:not(.ve-nota-btn),
+html[data-version="e-editorial"] .bl-root input,
+html[data-version="e-editorial"] .bl-root select,
+html[data-version="e-editorial"] .bl-sheet,
+html[data-version="e-editorial"] .bl-sheet-apply { border-radius: 0 !important; }
+html[data-version="e-editorial"] .bl-util-trigger,
+html[data-version="e-editorial"] .bl-utils button { border-radius: 0 !important; }
+
+/* ══ AGENDA: cartelera de revista ════════════════════════════════════════ */
+html[data-version="e-editorial"] .ve-agenda { --ve-acc: var(--ve-copper); --ve-line: var(--ve-rule); }
+/* Índice de tiempo: palabras de sumario, el activo subrayado en cobre. */
+html[data-version="e-editorial"] .ve-bar { background: var(--ve-paper); backdrop-filter: none; border-bottom: 1px solid var(--ve-rule-strong); }
+html[data-version="e-editorial"] .ve-chip {
+  border: 0 !important; background: none !important; color: var(--ve-ink-3); padding: 0 12px;
+  font: 600 12px/1 var(--font-mono); letter-spacing: .14em;
+}
+html[data-version="e-editorial"] .ve-chip:hover:not(:disabled) { color: var(--ve-ink); }
+html[data-version="e-editorial"] .ve-chip.is-on { color: var(--ve-ink); box-shadow: inset 0 -3px 0 var(--ve-copper); }
+html[data-version="e-editorial"] .ve-chip.is-on .ve-chip-n { color: var(--ve-copper); }
+html[data-version="e-editorial"] .ve-chip-n { font-weight: 700; }
+html[data-version="e-editorial"] .ve-search { border-radius: 0; background: transparent; border: 0; border-bottom: 1px solid var(--ve-ink); }
+html[data-version="e-editorial"] .ve-search input { font: italic 400 16px var(--ve-serif); color: var(--ve-ink); }
+html[data-version="e-editorial"] .ve-search input::placeholder { color: var(--ve-ink-3); }
+html[data-version="e-editorial"] .ve-filters-btn { border-radius: 0; border-color: var(--ve-ink); color: var(--ve-ink); }
+html[data-version="e-editorial"] .ve-filters-btn:hover { background: var(--ve-ink); color: var(--ve-paper); }
+html[data-version="e-editorial"] .ve-filters-n { border-radius: 0; color: var(--ve-paper); }
+
+/* Cada día abre como una sección de la revista: regla gruesa y titular enorme. */
+html[data-version="e-editorial"] .ve-day-head {
+  background: var(--ve-paper); backdrop-filter: none; border-bottom: 1px solid var(--ve-rule);
+  border-top: 3px solid var(--ve-rule-strong); padding: 14px 0 12px; margin-top: 36px; align-items: baseline;
+}
+html[data-version="e-editorial"] .ve-day:first-child .ve-day-head { margin-top: 12px; }
+html[data-version="e-editorial"] .ve-day-name { font: 900 clamp(38px, 5.2vw, 76px)/.86 var(--font-sans); letter-spacing: -.055em; color: var(--ve-ink); }
+html[data-version="e-editorial"] .ve-day-date { font: italic 400 clamp(17px, 1.6vw, 22px)/1 var(--ve-serif); letter-spacing: 0; text-transform: none; color: var(--ve-copper); }
+html[data-version="e-editorial"] .ve-day-n { font: 600 11px/1 var(--font-mono); letter-spacing: .16em; color: var(--ve-ink-2); }
+html[data-version="e-editorial"] .ve-row { border-bottom: 1px solid var(--ve-rule); }
+html[data-version="e-editorial"] .ve-row:hover { background: rgba(154, 94, 54, 0.06); }
+html[data-version="e-editorial"] .ve-row-time { font: 500 15px/1 var(--font-mono); color: var(--ve-copper); }
+html[data-version="e-editorial"] .ve-row-thumb, html[data-version="e-editorial"] .ve-row-thumb * { border-radius: 0 !important; }
+html[data-version="e-editorial"] .ve-row-name { font-weight: 800 !important; letter-spacing: -.025em !important; color: var(--ve-ink) !important; font-size: 19px !important; }
+html[data-version="e-editorial"] .ve-row-lineup { font-family: var(--ve-serif) !important; font-style: italic; letter-spacing: 0 !important; text-transform: none !important; font-size: 15px !important; color: var(--ve-ink-2) !important; }
+html[data-version="e-editorial"] .ve-row-stamp { border-radius: 0 !important; border-color: var(--ve-rule) !important; color: var(--ve-ink-2) !important; }
+html[data-version="e-editorial"] .ve-cal { border-radius: 0; background: transparent; border: 0; border-top: 3px solid var(--ve-rule-strong); padding: 14px 0 0; }
+html[data-version="e-editorial"] .ve-cal button { border-radius: 0 !important; }
+html[data-version="e-editorial"] .ve-extra { border-top: 3px solid var(--ve-rule-strong); }
+
+/* ══ MODAL de evento: ficha de revista ════════════════════════════════════ */
+html[data-version="e-editorial"] .bl-event-modal { background: var(--ve-paper) !important; border-radius: 0 !important; border: 2px solid var(--ve-ink) !important; box-shadow: 14px 14px 0 rgba(20, 18, 16, 0.9) !important; }
+html[data-version="e-editorial"] .bl-event-modal h1,
+html[data-version="e-editorial"] .bl-event-modal h2 { font-weight: 900 !important; letter-spacing: -.045em !important; color: var(--ve-ink) !important; }
+html[data-version="e-editorial"] .bl-em-cta { background: var(--ve-ink) !important; color: var(--ve-paper) !important; border-radius: 0 !important; }
+html[data-version="e-editorial"] .bl-em-cta:hover { background: var(--ve-copper) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-version="e-editorial"] .ve-cta { transition: none; }
+}
+
+/* ══ Ajustes de la 2ª pasada ══════════════════════════════════════════════ */
+/* Cabezal de secciones: sin brillos ni degradés, tinta sobre papel. */
+html[data-version="e-editorial"] .bl-header,
+html[data-version="e-editorial"] .bl-header-duo,
+html[data-version="e-editorial"] .bl-header-half { background: var(--ve-paper) !important; background-image: none !important; }
+html[data-version="e-editorial"] .bl-header-half::before,
+html[data-version="e-editorial"] .bl-header-half::after { display: none !important; }
+html[data-version="e-editorial"] .bl-header-world-name { text-shadow: none !important; }
+html[data-version="e-editorial"] .bl-header-half.is-active .bl-header-world-name { font-size: clamp(40px, 4.4vw, 60px) !important; }
+html[data-version="e-editorial"] .bl-header-half:not(.is-active) .bl-header-world-name { font-size: clamp(26px, 2.6vw, 36px) !important; opacity: 1 !important; }
+
+/* Portada de Bass (la onda): los nombres de sección, como titulares sobre papel. */
+html[data-version="e-editorial"] .btk-name {
+  font-weight: 900 !important; letter-spacing: -.05em !important; color: var(--ve-ink) !important;
+  text-shadow: none !important;
+}
+html[data-version="e-editorial"] .btk-sub { font-family: var(--font-mono) !important; color: var(--ve-ink-2) !important; }
