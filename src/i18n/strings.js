@@ -426,6 +426,7 @@ export const STRINGS = {
     "about.descElectronic": "música electrónica",
     "about.descCrypto": "cripto",
     "about.bassText": "La agenda de la noche porteña día por día: clubes, fiestas, ciclos fijos y festivales. Las noticias de la escena y el finde en tu calendario.",
+    "credit.designedBy": "Diseñado por",
     "about.layerText": "Precios en vivo, noticias cripto y de finanzas, ETFs y acciones, los ciclos de Bitcoin, predicciones, eventos y los hitos cripto de Argentina.",
   },
   en: {
@@ -840,6 +841,7 @@ export const STRINGS = {
     "about.descElectronic": "electronic music",
     "about.descCrypto": "crypto",
     "about.bassText": "Buenos Aires' night, day by day: clubs, parties, weekly nights and festivals. Scene news and the weekend in your calendar.",
+    "credit.designedBy": "Designed by",
     "about.layerText": "Live prices, crypto and finance news, ETFs and stocks, Bitcoin cycles, predictions, events and Argentina's crypto milestones.",
   },
 };

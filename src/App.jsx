@@ -23,6 +23,7 @@ import { WeekendPicker } from "./components/WeekendPicker";
 import { WorldLine } from "./components/WorldLine";
 import { InstalarApp } from "./components/InstalarApp";
 import { SinConexion } from "./components/SinConexion";
+import { BlopaFirma } from "./components/BlopaFirma";
 import { useInstalar, esApp } from "./hooks/useInstalar";
 import { seccionDeRuta, esRutaDeBass, navegar } from "./utils/rutas";
 // El modal de evento solo aparece al abrir uno: va en un chunk aparte para
@@ -944,6 +945,7 @@ export default function App() {
           {/* Las esquinas de arriba (marca y año) se pisaban con las bajadas de
               cada mundo del home dual; queda solo el reloj de abajo. */}
           <div className="bl-info bl-info-bl" ref={(el) => (parallaxRefs.current.bl = el)} aria-hidden="true">{t("home.city")} — <BaClock /></div>
+          <BlopaFirma t={t} className="bl-info bl-info-firma" />
 
           {/* En el detalle de evento, el modal aporta su propio h1 — evitamos que coexistan */}
           {selectedEvent ? <p className="bl-sr-only">BassLayer</p> : (
@@ -1135,6 +1137,7 @@ export default function App() {
             </div>
             <div className="bl-about-footer">
               <span className="bl-about-built">{t("home.city")} — {new Date().getFullYear()}</span>
+              <BlopaFirma t={t} className="bl-about-firma" />
             </div>
           </div>
         </div>

@@ -4356,3 +4356,17 @@ span.bl-em-cartel-more { color:var(--bl-text-sec); cursor:default; }
 .bl-day-rail-day.is-finde { background:color-mix(in srgb, var(--bl-accent-bass) 9%, transparent); border-radius:0; }
 .bl-day-rail-day.is-finde-a { border-radius:var(--r-8) 0 0 var(--r-8); }
 .bl-day-rail-day.is-finde-z { border-radius:0 var(--r-8) var(--r-8) 0; }
+
+/* ── Firma de autor (blopa) ── en voz baja: esquina del home (desktop) y pie del «Acerca de» ── */
+.blopa-firma { display:inline-flex; align-items:center; gap:.5em; color:var(--bl-text-ter); text-decoration:none; transition:color .3s ease; }
+.blopa-gema { width:36px; height:36px; flex:none; display:block; }
+.blopa-nombre { font-weight:600; color:var(--bl-text-sec); transition:color .3s ease; }
+.blopa-firma:hover, .blopa-firma:focus-visible { color:var(--bl-text-sec); }
+.blopa-firma:hover .blopa-nombre, .blopa-firma:focus-visible .blopa-nombre { color:var(--bl-text); }
+.blopa-firma:focus-visible { outline:1px solid currentColor; outline-offset:4px; border-radius:var(--r-2); }
+.bl-info-firma { bottom:56px; left:32px; animation-delay:1.7s!important; }
+@media (max-width:768px) { .bl-info.bl-info-firma { display:inline-flex; left:14px; bottom:24px; } }
+.bl-about-footer { display:flex; flex-direction:column; align-items:center; gap:16px; }
+.bl-about-firma { font-family:var(--font-mono); font-size:var(--fs-10); letter-spacing:var(--tr-16); text-transform:uppercase; }
+.bl-about-firma .blopa-nombre { text-transform:none; letter-spacing:var(--tr-04); font-family:inherit; }
+.bl-info-firma .blopa-nombre { text-transform:none; letter-spacing:var(--tr-04); }
