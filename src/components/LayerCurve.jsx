@@ -299,25 +299,26 @@ export function LayerCurve({ news = [], onEnter }) {
     // curva se ilumina y es el fondo. Sin lugar suficiente, vuelve a flotar.
     const floor = Hh - BOT - 10, pts = H.map((h) => [X(T(h.t)), Y(h.p)]);
     // Los nombres que van debajo de la curva cuentan como techo: la ficha no los
-    // tapa. Si así no entra (pantallas bajas), usa el hueco bajo la curva y los
-    // nombres que quedan debajo se esconden mientras está abierta (.is-under).
-    const techo = pts.map(([x, y]) => nodes.reduce((m, n) => (n.ly > n.cy && Math.abs(x - n.cx) <= n.w / 2 + 24 ? Math.max(m, n.ly + 44) : m), y));
-    const findDock = (tops) => {
+    // tapa. Si así no entra (pantallas bajas), respeta solo el nombre de la
+    // sección elegida y los demás que quedan debajo se esconden (.is-under).
+    const techo = (only) => pts.map(([x, y]) => nodes.reduce((m, n, i) => ((only == null || i === only) && n.ly > n.cy && Math.abs(x - n.cx) <= n.w / 2 + 24 ? Math.max(m, n.ly + 44) : m), y));
+    const findDock = (tops, minW = 340) => {
       let best = null;
       for (let a = 0; a < pts.length; a++) {
         let top = 0;
         for (let b = a; b < pts.length; b++) {
           top = Math.max(top, tops[b]);
           const w = pts[b][0] - pts[a][0] - 36, h = floor - top - 26;
-          if (w >= 340 && h >= 76 && (!best || w * Math.min(h, 340) > best.w * Math.min(best.h, 340))) best = { a, b, x: pts[a][0] + 18, y: top + 26, w: Math.min(w, 560), h };
+          if (w >= minW && h >= 76 && (!best || w * Math.min(h, 340) > best.w * Math.min(best.h, 340))) best = { a, b, x: pts[a][0] + 18, y: top + 26, w: Math.min(w, 560), h };
         }
       }
       return best;
     };
-    const dock = findDock(techo) || findDock(pts.map((q) => q[1]));
     // Hueco bajo (pantallas de ~650 px): la ficha mínima, solo "Entrar".
-    if (dock) { dock.x += (pts[dock.b][0] - pts[dock.a][0] - 36 - dock.w) / 2; dock.mini = dock.h < MINI_H; }
-    return { W, Hh, L, R, TOP, BOT, RAIL, X, Y, TODAY, pxDec, last, nextHalving, ...draw(pts), xt: X(TODAY), yt: Y(last), nodes, dock };
+    const fitDock = (dk) => { if (dk) { dk.x += (pts[dk.b][0] - pts[dk.a][0] - 36 - dk.w) / 2; dk.mini = dk.h < MINI_H || dk.w < 340; } return dk; };
+    const dockFree = fitDock(findDock(techo()));
+    const dockFor = (i) => dockFree || fitDock(findDock(techo(i)) || findDock(techo(i), 220));   // angosta: solo "Entrar"
+    return { W, Hh, L, R, TOP, BOT, RAIL, X, Y, TODAY, pxDec, last, nextHalving, ...draw(pts), xt: X(TODAY), yt: Y(last), nodes, dockFor };
   }, [H, size, fit, mobile, cyc, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Caminos del futuro: (tiempo, precio) → pantalla, con la lupa ×4 centrada
@@ -367,7 +368,7 @@ export function LayerCurve({ news = [], onEnter }) {
 
   // Vista previa (hover de desktop): qué hay en la sección y su dato vivo.
   const selNodeP = sel != null && geo ? geo.nodes[sel] : null;
-  const dock = geo?.dock;
+  const dock = useMemo(() => (sel != null && geo?.dockFor ? geo.dockFor(sel) : null), [geo, sel]);
   // Luz del interior de la curva bajo la ficha: una elipse centrada en ella
   // que se apaga antes de hoy (ahí termina el área: quedaría un corte vertical).
   const glow = selNodeP && dock && !geo.V ? (() => {
