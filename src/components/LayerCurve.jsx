@@ -13,8 +13,8 @@ import { SECTION_LABEL, T, Pct, Phase, fmtDay, fmtUsd, layerStats, list, useLaye
 // y en una sola dirección, como piden la cartografía, el subte y los estudios
 // de rótulos (Barth et al.): no compite con la curva ni la cruza (la curva es
 // función del tiempo: una vertical desde su punto no vuelve a tocarla). Al
-// señalar, el haz completa el tramo y toca el punto. En desktop los nombres
-// van en una fila alta; en mobile, a los dos lados del tronco. Todo en un
+// señalar, el haz completa el tramo y toca el punto. En desktop cada nombre va
+// junto a su punto, arriba o abajo de la curva; en mobile, a los dos lados del tronco. Todo en un
 // color (Pablo: el rojo/verde por sección rompía la estética de Layer).
 // "Lupa" (oct 2026, Pablo eligió C): al elegir una sección todo se retira —
 // curva, área, abanico y las otras ramas— y queda encendido el camino tramo →
@@ -73,6 +73,8 @@ const SEG_FADE = Array.from({ length: 9 }, (_, i) => [i / 8, +smooth(Math.min(1,
 const MINI_H = 170, ROW_H = 37;
 // Mobile: lo que tarda el toque en viajar por la rama antes de entrar.
 const TAP_MS = 340;
+// Desktop: alto de la zona activa del rótulo (nombre + dato).
+const LBH_HIT = 54;
 
 // El haz (mobile y desktop): su luz (pleno junto al nombre, nada antes de la
 // curva), brillo, trazo y el impulso cuando lo hay (su número reinicia la animación).
@@ -256,38 +258,40 @@ export function LayerCurve({ news = [], onEnter }) {
     // (Pablo, 30-sep: que el abanico gane lugar): de hoy al halving ocupa el
     // FUT_SHARE del ancho, en su propia escala, marcada por los años
     // del eje — como la lupa ×4 del precio (sin franja de
-    // fondo: dejaba una costura de dos tonos en hoy). Riel de títulos arriba.
-    const Hh = size.h, L = 76, R = 60, TOP = 170, BOT = 46, RAIL = 26;   // L: que entre "$100.000" entero
+    // fondo: dejaba una costura de dos tonos en hoy).
+    const Hh = size.h, L = 76, R = 60, TOP = 120, BOT = 46, RAIL = 26;   // L: que entre "$100.000" entero
     const span = W - L - R, xNow = L + span * (1 - FUT_SHARE);
     const X = (tt) => (tt <= TODAY ? L + ((tt - 2012) / (TODAY - 2012)) * (xNow - L) : xNow + ((tt - TODAY) / (END - TODAY)) * (W - R - xNow));
     const Y = (p) => TOP + (1 - Math.log10(Math.max(p, 1)) / Math.log10(250000)) * (Hh - TOP - BOT);
-    // El riel termina en hoy: el cielo del futuro queda libre para el abanico.
-    // En pantallas angostas entra lo justo sobre el futuro (títulos a ≥96 px).
-    const gapx = Math.max(96, (xNow - L - 100) / (NODES.length - 1)), fs = gapx < 110 ? 13 : 14; // dos niveles: nombre 13–14, dato 11
+    // "En su punto" (dic 2026, Pablo eligió la 2): como en mobile, cada nombre
+    // vive junto a su punto, arriba o abajo de la curva (alternados, y arriba si
+    // abajo no entra), con su haz vertical y corto. Antes iban en una fila alta,
+    // lejos de sus puntos, y no se sabía qué nombre era de qué punto.
+    const fs = 19, LBH = 44;   // nombre 19 px; nombre + dato ≈ 44 px de alto
     const times = spread(SPREAD_GAP);
-    // Haz: los nombres en una fila alta, cada uno en bandera junto a su haz.
-    // Si no entra antes del haz siguiente, pasa a la izquierda (si ese cielo
-    // está libre) o baja una línea. Anchos medidos con la fuente de la página.
     const cv = document.createElement("canvas").getContext("2d");
     cv.font = `620 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-sans") || "sans-serif"}`;
-    const GAP = 7;
+    const all = H.map((h) => [X(T(h.t)), Y(h.p)]), floorY = Hh - BOT - 8;
     const nodes = NODES.map((n, i) => {
-      const tt = times[i], cx = X(tt), cy = Y(priceAt(tt)), w = Math.max(70, cv.measureText(t(SECTION_LABEL[n.key])).width);
+      const tt = times[i], cx = X(tt), cy = Y(priceAt(tt)), w = Math.max(60, cv.measureText(t(SECTION_LABEL[n.key])).width);
       return { ...n, tt, cx, cy, w, fs, seg: draw(H.filter((h) => Math.abs(T(h.t) - tt) <= TRAMO_WIN).map((h) => [X(T(h.t)), Y(h.p)])).path };
     });
     nodes.forEach((n, i) => {
-      const next = nodes[i + 1], prev = nodes[i - 1];
-      const prevR = prev ? (prev.anchor === "end" ? prev.kx : prev.kx + prev.w) + 12 : -Infinity;
-      let flip = false;
-      n.ly = RAIL;
-      if (next && n.cx + GAP + n.w > next.cx - 10) {
-        if (n.cx - GAP - n.w > prevR && prev?.ly !== RAIL + 44) flip = true; else n.ly = RAIL + 44;
+      const near = all.filter((p) => Math.abs(p[0] - n.cx) <= Math.max(n.w / 2, 48) + 10).map((p) => p[1]);
+      const minY = Math.min(n.cy, ...near), maxY = Math.max(n.cy, ...near);
+      let up = i % 2 === 0;
+      if (!up && maxY + 30 + LBH > floorY) up = true;
+      n.ly = up ? Math.max(8, minY - 30 - LBH) : maxY + 30;
+      n.anchor = "middle"; n.kx = n.cx; n.bx = n.cx - n.w / 2 - 4;
+      if (up) {
+        const y0 = n.ly + LBH + 2;
+        n.branch = `M${n.cx.toFixed(1)},${(n.cy - 9).toFixed(1)}V${y0.toFixed(1)}`;
+        n.haz = { x1: 0, y1: y0, x2: 0, y2: y0 + Math.max(10, Math.min(n.cy - 9 - y0, HAZ_FADE)) };
+      } else {
+        const y0 = n.ly - 8;
+        n.branch = `M${n.cx.toFixed(1)},${(n.cy + 9).toFixed(1)}V${y0.toFixed(1)}`;
+        n.haz = { x1: 0, y1: y0, x2: 0, y2: y0 - Math.max(10, Math.min(y0 - n.cy - 9, HAZ_FADE)) };
       }
-      const top = n.ly + 12 - fs * 0.72;
-      n.anchor = flip ? "end" : "start"; n.kx = flip ? n.cx - GAP : n.cx + GAP;
-      n.bx = flip ? n.kx - n.w - 4 : n.kx - 4;
-      n.branch = `M${n.cx.toFixed(1)},${(n.cy - 6).toFixed(1)}V${top.toFixed(1)}`;
-      n.haz = { x1: 0, y1: top, x2: 0, y2: top + Math.min(n.cy - 6 - top - 16, HAZ_FADE) };
     });
     const pxDec = (Hh - TOP - BOT) / Math.log10(250000);
     // Ficha de la sección (oct 2026, Pablo): vive ADENTRO de la curva, en el
@@ -295,17 +299,19 @@ export function LayerCurve({ news = [], onEnter }) {
     // curva se ilumina y es el fondo. Sin lugar suficiente, vuelve a flotar.
     const floor = Hh - BOT - 10, pts = H.map((h) => [X(T(h.t)), Y(h.p)]);
     let dock = null;
+    // Los nombres que van debajo de la curva cuentan como techo: la ficha no los tapa.
+    const techo = pts.map(([x, y]) => nodes.reduce((m, n) => (n.ly > n.cy && Math.abs(x - n.cx) <= n.w / 2 + 24 ? Math.max(m, n.ly + 44) : m), y));
     for (let a = 0; a < pts.length; a++) {
       let top = 0;
       for (let b = a; b < pts.length; b++) {
-        top = Math.max(top, pts[b][1]);
+        top = Math.max(top, techo[b]);
         const w = pts[b][0] - pts[a][0] - 36, h = floor - top - 26;
         if (w >= 340 && h >= 76 && (!dock || w * Math.min(h, 340) > dock.w * Math.min(dock.h, 340))) dock = { a, b, x: pts[a][0] + 18, y: top + 26, w: Math.min(w, 560), h };
       }
     }
     // Hueco bajo (pantallas de ~650 px): la ficha mínima, solo "Entrar".
     if (dock) { dock.x += (pts[dock.b][0] - pts[dock.a][0] - 36 - dock.w) / 2; dock.mini = dock.h < MINI_H; }
-    return { W, Hh, L, R, TOP, BOT, RAIL, gapx, X, Y, TODAY, pxDec, last, nextHalving, ...draw(pts), xt: X(TODAY), yt: Y(last), nodes, dock };
+    return { W, Hh, L, R, TOP, BOT, RAIL, X, Y, TODAY, pxDec, last, nextHalving, ...draw(pts), xt: X(TODAY), yt: Y(last), nodes, dock };
   }, [H, size, fit, mobile, cyc, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Caminos del futuro: (tiempo, precio) → pantalla, con la lupa ×4 centrada
@@ -555,9 +561,9 @@ export function LayerCurve({ news = [], onEnter }) {
                   <circle className="blc-dot" cx={n.cx} cy={n.cy} r="7.5" />
                   <circle className="blc-core" cx={n.cx} cy={n.cy} r="2.6" />
                   {/* Nombre + dato vivo, en bandera junto a su haz (el dato en gris). */}
-                  <rect className="blc-rail-hit" x={n.bx} y={n.ly - 6} width={n.w + 8} height="58" />
-                  <text className="blc-rn" x={n.kx} y={n.ly + 12} textAnchor={n.anchor} style={{ fontSize: n.fs }}>{label}</text>
-                  <foreignObject x={n.anchor === "end" ? n.kx - 140 : n.kx} y={n.ly + 18} width="140" height="18"><div className={`blc-rv${n.anchor === "end" ? " is-end" : ""}`}>{c.v ?? " "}</div></foreignObject>
+                  <rect className="blc-rail-hit" x={n.bx} y={n.ly - 6} width={n.w + 8} height={LBH_HIT} />
+                  <text className="blc-rn" x={n.kx} y={n.ly + n.fs - 1} textAnchor="middle" style={{ fontSize: n.fs }}>{label}</text>
+                  <foreignObject x={n.kx - 80} y={n.ly + n.fs + 5} width="160" height="20"><div className="blc-rv" style={{ textAlign: "center", fontSize: 12 }}>{c.v ?? " "}</div></foreignObject>
                   <circle cx={n.cx} cy={n.cy} r="20" fill="transparent" />
                 </g>
               );

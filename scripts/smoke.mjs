@@ -441,6 +441,12 @@ async function run(vp) {
         if (tr.iTramo < 0 || tr.iTramo > tr.iDia) fail(vp.name, "tramos", "la lista no abre con el título de su tramo");
         if (tr.corta) fail(vp.name, "tramos", "De gira / El finde cortan la lista entre días");
       }
+      // Directo al flyer (dic 2026): sin franjas de más arriba, el primer flyer queda alto.
+      if (vp.name === "mobile" || vp.name === "desktop") {
+        const top = await page.evaluate(() => { const c = document.querySelector(".bl-ev-wall .bl-ev-open"); return c ? Math.round(c.getBoundingClientRect().top + scrollY) : null; });
+        const tope = vp.name === "desktop" ? 600 : 560;
+        if (top == null || top > tope) fail(vp.name, "directo", `el primer flyer arranca en ${top}px (tope ${tope}): volvieron franjas arriba de la agenda`);
+      }
       // La flecha devuelve al track, a la vista.
       await page.locator(".bl-bass-back").click();
       await page.waitForTimeout(500);
@@ -831,7 +837,10 @@ async function run(vp) {
       // recta (vertical en desktop, horizontal en mobile) que nace en su punto,
       // llega al borde de su nombre y es luz en degradado, no un trazo plano.
       const beams = await page.locator(".blc-node").evaluateAll((gs) => gs.filter((g) => {
-        const b = g.querySelector(".blc-branch"), d = g.querySelector(".blc-dot").getBoundingClientRect(), t = g.querySelector(".blc-rn, .blc-ttl").getBoundingClientRect();
+        const b = g.querySelector(".blc-branch"), d = g.querySelector(".blc-dot").getBoundingClientRect();
+        // El rótulo = nombre + su dato (desktop: arriba de la curva el haz llega por el lado del dato).
+        const rs = [...g.querySelectorAll(".blc-rn, .blc-ttl, foreignObject")].map((e) => e.getBoundingClientRect());
+        const t = { left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)), top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) };
         if (!b || !/^M[\d.,-]+[HV][\d.-]+$/.test(b.getAttribute("d"))) return true;
         const m = b.getScreenCTM(), a = b.getPointAtLength(0), z = b.getPointAtLength(b.getTotalLength());
         const A = new DOMPoint(a.x, a.y).matrixTransform(m), Z = new DOMPoint(z.x, z.y).matrixTransform(m);
@@ -840,6 +849,15 @@ async function run(vp) {
         return !fromDot || !toTitle || !getComputedStyle(b).stroke.startsWith("url(");
       }).length);
       if (beams) fail(vp.name, "layer", `${beams} secciones sin haz recto de su punto a su nombre`);
+      // En su punto (dic 2026, Pablo): en desktop cada nombre va junto a su punto, no en una fila lejana.
+      if (vp.viewport.width > 768) {
+        const lejos = await page.locator(".blc-node").evaluateAll((gs) => gs.filter((g) => {
+          const d = g.querySelector(".blc-dot").getBoundingClientRect(), t = g.querySelector(".blc-rn").getBoundingClientRect();
+          const cy = (d.top + d.bottom) / 2;
+          return Math.min(Math.abs(t.top - cy), Math.abs(t.bottom - cy)) > 200 || Math.abs((t.left + t.right) / 2 - (d.left + d.right) / 2) > 20;
+        }).length);
+        if (lejos) fail(vp.name, "layer", `desktop: ${lejos} nombres lejos de su punto (volvió la fila de arriba)`);
+      }
       if (vp.viewport.width <= 768) {
         const hits = await page.locator(".blc-hit").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
         const extra = await page.locator(".blc-node .blc-vl, .blc-node .blc-pill").count();
@@ -907,6 +925,12 @@ async function run(vp) {
         if (await page.locator(".blc-pv.is-dock :is(h3, .big)").count()) fail(vp.name, "layer", "desktop: la ficha repite el nombre o el dato de la bandera");
         // La descripción entra entera: nada de cortes a mitad de palabra.
         if (await page.locator(".blc-pv.is-dock .desc:visible").evaluate((el) => el.scrollHeight > el.clientHeight + 1).catch(() => false)) fail(vp.name, "layer", "desktop: la descripción de la ficha queda cortada");
+        // Con los nombres junto a sus puntos, la ficha abierta no tapa ninguno.
+        const tapa = await page.evaluate(() => {
+          const f = document.querySelector(".blc-pv.is-dock .pv-in")?.getBoundingClientRect();
+          return f ? [...document.querySelectorAll(".blc-rn")].filter((n) => { const r = n.getBoundingClientRect(); return r.left < f.right && f.left < r.right && r.top < f.bottom && f.top < r.bottom; }).length : 0;
+        });
+        if (tapa) fail(vp.name, "layer", `desktop: la ficha tapa ${tapa} nombres de sección`);
         if (!(await page.locator(".blc-inner").count())) fail(vp.name, "layer", "desktop: no se ilumina el interior de la curva que aloja la ficha");
         // La luz bajo la ficha se funde (oct 2026): una columna de píxeles desde
         // la ficha hasta el eje no puede tener saltos — ni bandas ni líneas de grilla.

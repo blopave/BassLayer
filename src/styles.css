@@ -4370,3 +4370,84 @@ span.bl-em-cartel-more { color:var(--bl-text-sec); cursor:default; }
 .bl-about-firma { font-family:var(--font-mono); font-size:var(--fs-10); letter-spacing:var(--tr-16); text-transform:uppercase; }
 .bl-about-firma .blopa-nombre { text-transform:none; letter-spacing:var(--tr-04); font-family:inherit; }
 .bl-info-firma .blopa-nombre { text-transform:none; letter-spacing:var(--tr-04); }
+
+/* ── Directo y letra clara (dic 2026, ex versión 3 "Todo el sitio") ──
+   Menos franjas antes del contenido (sin contadores de apertura ni títulos de tramo; el buscador sube al
+   lado de las pestañas), letra normal para las palabras y mono solo para números, horas y siglas, y el
+   logo con el peso en el mundo activo. */
+   Compu: pestañas + Dónde/Buscar en la misma fila; los estilos debajo.
+   (.bl-agenda-filtros solo existe en compu; en el celular es -m.) */
+.bl-swipe-panel:has(> .bl-agenda-filtros) { position:relative; }
+/* El buscador sube a la derecha de las pestañas (que dejan ese lado vacío). */
+.bl-agenda-filtros > .bl-ctrl-bar {
+  position:absolute; top:58px; right:32px; width:min(520px, 40vw); margin:0;
+}
+.bl-swipe-panel:has(> .bl-agenda-filtros) > .bl-bass-sections { min-height:69px; }
+.bl-agenda-filtros > .bl-estilos { padding-top:12px; }
+
+/* «125 eventos» sobra mientras no se busca nada (el calendario ya cuenta);
+   si hay un filtro activo o guardados, queda porque tiene botones. */
+.bl-swipe-panel:has(.bl-ctrl-search:placeholder-shown) .bl-feed-head:not(:has(button)) { display:none; }
+/* «Esta semana / Este finde»: lo dicen el calendario y el título de cada día. */
+.bl-ev-wall > .bl-tramo { display:none; }
+.bl-root[data-section="bass"] .bl-ev-wall > .bl-day-header:first-of-type { padding-top:16px; }
+
+/* Celular: las mismas franjas, más apretadas. */
+.bl-agenda-filtros-m .bl-estilos { padding-top:4px; padding-bottom:0; }
+.bl-agenda-filtros-m .bl-ctrl-bar { margin-top:4px; padding-top:4px; padding-bottom:4px; }
+
+/* Letra clara — regla: la mono (máquina de escribir) solo para
+   números, horas y precios. Las palabras van en la letra normal, sin
+   mayúsculas forzadas, y el gris más tenue sube un escalón. */
+.bl-root[data-section="bass"] { --bl-text-ter: var(--bl-text-sec); }
+
+/* Estilos (Todos, Techno…) */
+.bl-root .bl-filters.bass-filters .bl-filter-chip {
+  font-family:var(--font-sans); text-transform:none; letter-spacing:0; font-size:var(--fs-14); font-weight:500;
+}
+.bl-root .bl-filters.bass-filters .bl-filter-count { margin-left:4px; }
+
+/* Línea de días: el mes en palabras */
+.bl-root .bl-rail-seg-name { font-family:var(--font-sans); text-transform:none; letter-spacing:0; font-size:var(--fs-12); }
+
+/* Títulos de día: «Hoy», «Mañana»… y «7 fiestas» en letra normal; la fecha sigue en mono */
+.bl-root[data-section="bass"] .bl-day-label,
+.bl-root[data-section="bass"] .bl-ev-wall .bl-day-label {
+  font-family:var(--font-sans); text-transform:none; letter-spacing:var(--tr-n015); font-size:var(--fs-16); font-weight:600;
+}
+.bl-root .bl-day-n, .bl-root .bl-feed-head-ctx { font-family:var(--font-sans); text-transform:none; letter-spacing:0; font-size:var(--fs-13); }
+.bl-root .bl-ctrl-k { font-family:var(--font-sans); text-transform:none; letter-spacing:0; font-size:var(--fs-11); }
+.bl-root .bl-ctrl-search { font-family:var(--font-sans); }
+
+/* Cinta de arriba: «Esta semana» y el lugar en letra normal; «en 13h» queda mono */
+.bl-root .bl-lineup-sign-label { font-family:var(--font-sans); text-transform:none; letter-spacing:0; font-size:var(--fs-12); }
+.bl-root .bl-lineup-venue { font-family:var(--font-sans); letter-spacing:0; }
+.bl-root .bl-ctrl-filters-btn { font-family:var(--font-sans); text-transform:none; letter-spacing:0; font-size:var(--fs-14); }
+/* Sin contadores de apertura en ninguna sección ("28 notas", "17 cotizaciones"…).
+   Se queda el de Ciclos (días desde el pico + fase: es un dato) y el de la búsqueda de la Agenda. */
+.bl-root .bl-feed-head:not(:has(button)):not(:has(+ .bl-cyc)) { display:none; }
+.bl-swipe-panel:has(.bl-ctrl-search:not(:placeholder-shown)) .bl-feed-head { display:flex; }
+
+/* Letra normal para las palabras; mono solo para números, horas y siglas */
+.bl-root .bl-lnota-src, .bl-root .bl-lnota-tag, .bl-root .bl-lpie,
+.bl-root .bl-term-cell-label-text, .bl-root .bl-pm-meta, .bl-root .bl-pm-meta a,
+.bl-root .bl-timeline-toggle-sub, .bl-root .bl-empty-action,
+.bl-root .bl-month-label, .bl-root .bl-tour-more, .bl-root .bl-tour-meta,
+.bl-root .bl-ciclo-cuando, .bl-root .bl-ev-genre-badge, .bl-root .bl-finde-btn,
+.bl-root .bl-end-of-set-cal, .bl-root .bl-lineup-when, .bl-root .bl-day-date,
+.bl-root .bl-filter-chip, .bl-root .bl-hero-title {
+  font-family:var(--font-sans); text-transform:none; letter-spacing:0;
+}
+.bl-root .bl-lnota-src, .bl-root .bl-lnota-tag, .bl-root .bl-pm-meta, .bl-root .bl-tour-meta,
+.bl-root .bl-term-cell-label-text, .bl-root .bl-ev-genre-badge, .bl-root .bl-ciclo-cuando { font-size:var(--fs-13); }
+.bl-root .bl-filter-chip { font-size:var(--fs-14); font-weight:500; }
+.bl-root[data-section="layer"] { --bl-text-ter: var(--bl-text-sec); }
+
+/* Logo: el mundo en el que estás pesa; el otro queda como puerta, fino y tenue */
+.bl-root .bl-header-half:not(.is-active) .bl-header-world-name { opacity:.45; font-weight:300; }
+.bl-root .bl-header-half:not(.is-active):hover .bl-header-world-name { opacity:.9; }
+.bl-root .bl-header-half-layer.is-active .bl-header-world-name { font-weight:600; }
+
+/* Layer: chips de tema y "Hoy" en letra normal, como en Bass */
+.bl-root .bl-filters.layer-filters .bl-filter-chip { font-family:var(--font-sans); text-transform:none; letter-spacing:0; font-size:var(--fs-14); }
+.bl-root[data-section="layer"] .bl-day-label { font-family:var(--font-sans); text-transform:none; letter-spacing:var(--tr-n015); font-size:var(--fs-16); }
