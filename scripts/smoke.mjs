@@ -928,7 +928,7 @@ async function run(vp) {
         // Con los nombres junto a sus puntos, la ficha abierta no tapa ninguno.
         const tapa = await page.evaluate(() => {
           const f = document.querySelector(".blc-pv.is-dock .pv-in")?.getBoundingClientRect();
-          return f ? [...document.querySelectorAll(".blc-rn")].filter((n) => { const r = n.getBoundingClientRect(); return r.left < f.right && f.left < r.right && r.top < f.bottom && f.top < r.bottom; }).length : 0;
+          return f ? [...document.querySelectorAll(".blc-rn")].filter((n) => { if (getComputedStyle(n.closest(".blc-node")).opacity < 0.1) return false; const r = n.getBoundingClientRect(); return r.left < f.right && f.left < r.right && r.top < f.bottom && f.top < r.bottom; }).length : 0;
         });
         if (tapa) fail(vp.name, "layer", `desktop: la ficha tapa ${tapa} nombres de sección`);
         if (!(await page.locator(".blc-inner").count())) fail(vp.name, "layer", "desktop: no se ilumina el interior de la curva que aloja la ficha");

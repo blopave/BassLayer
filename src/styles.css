@@ -3494,6 +3494,7 @@
    tramo → rama → nombre → ficha. */
 .blc-node, .blc-curve, .blc-area, .blc-fan, .blc-now, .blc-grid { transition:opacity .3s ease-out; }
 .has-sel .blc-node:not(.is-on) { opacity:.26; }
+.has-sel .blc-node.is-under { opacity:0; } /* pantallas bajas: el nombre que quedaría bajo la ficha abierta */
 .has-sel :is(.blc-curve, .blc-area) { opacity:.3; }
 /* El futuro también es contexto: el abanico y hoy se retiran menos. */
 .has-sel .blc-fan { opacity:.6; }

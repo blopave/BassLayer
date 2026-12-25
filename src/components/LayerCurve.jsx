@@ -298,17 +298,23 @@ export function LayerCurve({ news = [], onEnter }) {
     // hueco más grande entre la línea y el eje, sin caja: el interior de la
     // curva se ilumina y es el fondo. Sin lugar suficiente, vuelve a flotar.
     const floor = Hh - BOT - 10, pts = H.map((h) => [X(T(h.t)), Y(h.p)]);
-    let dock = null;
-    // Los nombres que van debajo de la curva cuentan como techo: la ficha no los tapa.
+    // Los nombres que van debajo de la curva cuentan como techo: la ficha no los
+    // tapa. Si así no entra (pantallas bajas), usa el hueco bajo la curva y los
+    // nombres que quedan debajo se esconden mientras está abierta (.is-under).
     const techo = pts.map(([x, y]) => nodes.reduce((m, n) => (n.ly > n.cy && Math.abs(x - n.cx) <= n.w / 2 + 24 ? Math.max(m, n.ly + 44) : m), y));
-    for (let a = 0; a < pts.length; a++) {
-      let top = 0;
-      for (let b = a; b < pts.length; b++) {
-        top = Math.max(top, techo[b]);
-        const w = pts[b][0] - pts[a][0] - 36, h = floor - top - 26;
-        if (w >= 340 && h >= 76 && (!dock || w * Math.min(h, 340) > dock.w * Math.min(dock.h, 340))) dock = { a, b, x: pts[a][0] + 18, y: top + 26, w: Math.min(w, 560), h };
+    const findDock = (tops) => {
+      let best = null;
+      for (let a = 0; a < pts.length; a++) {
+        let top = 0;
+        for (let b = a; b < pts.length; b++) {
+          top = Math.max(top, tops[b]);
+          const w = pts[b][0] - pts[a][0] - 36, h = floor - top - 26;
+          if (w >= 340 && h >= 76 && (!best || w * Math.min(h, 340) > best.w * Math.min(best.h, 340))) best = { a, b, x: pts[a][0] + 18, y: top + 26, w: Math.min(w, 560), h };
+        }
       }
-    }
+      return best;
+    };
+    const dock = findDock(techo) || findDock(pts.map((q) => q[1]));
     // Hueco bajo (pantallas de ~650 px): la ficha mínima, solo "Entrar".
     if (dock) { dock.x += (pts[dock.b][0] - pts[dock.a][0] - 36 - dock.w) / 2; dock.mini = dock.h < MINI_H; }
     return { W, Hh, L, R, TOP, BOT, RAIL, X, Y, TODAY, pxDec, last, nextHalving, ...draw(pts), xt: X(TODAY), yt: Y(last), nodes, dock };
@@ -373,6 +379,8 @@ export function LayerCurve({ news = [], onEnter }) {
     // Con poco alto para apagarse, la luz es más tenue: si no, se leen escalones.
     return { cx, cy, rx, ry, k: Math.min(1, ry / 220), tf: tfm(cx, cy, ry / rx), my, mrx, mtf: tfm(cx, my, mry / mrx) };
   })() : null;
+  // Nombre que quedaría debajo de la ficha abierta (pantallas bajas): se esconde.
+  const under = (n, i) => !!(selNodeP && dock && !geo.V && i !== sel && n.bx < dock.x + dock.w && dock.x < n.bx + n.w + 8 && n.ly < dock.y + dock.h && dock.y < n.ly + 44);
   // Filas de la ficha: las que entran en el hueco.
   const rows = selNodeP ? content[selNodeP.key].rows.slice(0, dock ? Math.max(0, Math.floor((dock.h - MINI_H) / ROW_H)) : undefined) : [];
   const preview = selNodeP && (
@@ -544,7 +552,7 @@ export function LayerCurve({ news = [], onEnter }) {
               return (
                 <g
                   key={n.key}
-                  className={`blc-node${sel === i ? " is-on" : ""}${lit === i ? " is-lit" : ""}`}
+                  className={`blc-node${sel === i ? " is-on" : ""}${lit === i ? " is-lit" : ""}${under(n, i) ? " is-under" : ""}`}
                   style={{ animationDelay: `${2.1 + i * 0.12}s` }}
                   tabIndex={0}
                   role="button"
